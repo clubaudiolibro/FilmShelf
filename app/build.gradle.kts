@@ -84,5 +84,9 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.11.0")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // weekly backup on Google Drive, the same way as ABK Player
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 }

@@ -122,6 +122,10 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                                 text = { Text(stringResource(R.string.import_csv)) },
                                 onClick = { menuOpen = false; importLauncher.launch("*/*") }
                             )
+                            DropdownMenuItem(
+                                text = { Text("Backup su Google Drive") },
+                                onClick = { menuOpen = false; nav.navigate("backup") }
+                            )
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.about)) },
