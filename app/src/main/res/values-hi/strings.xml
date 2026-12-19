@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Seenema: फ़िल्म ट्रैकर</string>
-    <string name="brand">Seenema</string>
+    <string name="app_name">FilmShelf</string>
+    <string name="brand">FilmShelf</string>
 
     <string name="search_hint">फ़िल्में, सीरीज़, लोग…</string>
     <string name="tab_seen">देखी गईं (%1$d)</string>
@@ -74,9 +74,9 @@
     <string name="about_data">फ़िल्म डेटा</string>
     <string name="about_data_sub">शीर्षक, पोस्टर और सारांश IMDb से आते हैं</string>
     <string name="about_licenses">ओपन सोर्स लाइसेंस</string>
-    <string name="about_licenses_sub">वे लाइब्रेरी जिनसे Seenema बना है</string>
+    <string name="about_licenses_sub">वे लाइब्रेरी जिनसे FilmShelf बना है</string>
     <string name="about_footer">© Sitavi. GNU GPL v3 या बाद के संस्करण के तहत मुक्त सॉफ़्टवेयर।</string>
-    <string name="licenses_app">Seenema स्वयं GNU जनरल पब्लिक लाइसेंस, संस्करण 3 या बाद के तहत मुक्त सॉफ़्टवेयर है।</string>
+    <string name="licenses_app">FilmShelf स्वयं GNU जनरल पब्लिक लाइसेंस, संस्करण 3 या बाद के तहत मुक्त सॉफ़्टवेयर है।</string>
     <string name="licenses_built_with">इससे बना है:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX लाइब्रेरी\n• OkHttp\n• Coil</string>
     <string name="licenses_data">फ़िल्म डेटा IMDb से आता है, जो सीमित व्यक्तिगत, ग़ैर-व्यावसायिक उपयोग की अनुमति देता है।</string>

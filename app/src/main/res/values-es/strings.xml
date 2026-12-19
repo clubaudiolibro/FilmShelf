@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Seenema: Registro de películas</string>
-    <string name="brand">Seenema</string>
+    <string name="app_name">FilmShelf</string>
+    <string name="brand">FilmShelf</string>
 
     <string name="search_hint">Películas, series, personas…</string>
     <string name="tab_seen">Vistas (%1$d)</string>
@@ -75,9 +75,9 @@
     <string name="about_data">Datos de las películas</string>
     <string name="about_data_sub">Títulos, carteles y sinopsis provienen de IMDb</string>
     <string name="about_licenses">Licencias de código abierto</string>
-    <string name="about_licenses_sub">Las bibliotecas que hacen Seenema</string>
+    <string name="about_licenses_sub">Las bibliotecas que hacen FilmShelf</string>
     <string name="about_footer">© Sitavi. Software libre bajo la GNU GPL v3 o posterior.</string>
-    <string name="licenses_app">Seenema es software libre bajo la Licencia Pública General de GNU, versión 3 o posterior.</string>
+    <string name="licenses_app">FilmShelf es software libre bajo la Licencia Pública General de GNU, versión 3 o posterior.</string>
     <string name="licenses_built_with">Está construida con:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• Bibliotecas AndroidX\n• OkHttp\n• Coil</string>
     <string name="licenses_data">Los datos provienen de IMDb, que permite un uso personal y no comercial limitado.</string>

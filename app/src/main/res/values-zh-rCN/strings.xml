@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Seenema：观影记录</string>
-    <string name="brand">Seenema</string>
+    <string name="app_name">FilmShelf</string>
+    <string name="brand">FilmShelf</string>
 
     <string name="search_hint">电影、剧集、人物…</string>
     <string name="tab_seen">已看 (%1$d)</string>
@@ -73,9 +73,9 @@
     <string name="about_data">影片数据</string>
     <string name="about_data_sub">片名、海报和简介来自 IMDb</string>
     <string name="about_licenses">开源许可</string>
-    <string name="about_licenses_sub">构建 Seenema 的库</string>
+    <string name="about_licenses_sub">构建 FilmShelf 的库</string>
     <string name="about_footer">© Sitavi。基于 GNU GPL v3 或更高版本的自由软件。</string>
-    <string name="licenses_app">Seenema 本身是基于 GNU 通用公共许可证第 3 版或更高版本的自由软件。</string>
+    <string name="licenses_app">FilmShelf 本身是基于 GNU 通用公共许可证第 3 版或更高版本的自由软件。</string>
     <string name="licenses_built_with">使用以下项目构建：</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX 库\n• OkHttp\n• Coil</string>
     <string name="licenses_data">影片数据来自 IMDb，其允许有限的个人非商业使用。</string>
