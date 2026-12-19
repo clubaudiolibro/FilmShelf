@@ -22,7 +22,7 @@
     <string name="empty_seen">映画やシリーズを検索して\n星をタップすると追加されます</string>
     <string name="empty_watchlist">あとで見る作品が\nここに表示されます</string>
     <string name="no_results">結果がありません</string>
-    <string name="search_error">IMDbに接続できません</string>
+    <string name="search_error">TMDBに接続できません</string>
     <string name="retry">再試行</string>
 
     <string name="movie">映画</string>
@@ -71,14 +71,14 @@
     <string name="about_bug">不具合を報告</string>
     <string name="about_bug_sub">GitHubでイシューを作成</string>
     <string name="about_data">作品データ</string>
-    <string name="about_data_sub">タイトル・ポスター・あらすじはIMDb提供</string>
+    <string name="about_data_sub">タイトル・ポスター・あらすじはTMDB提供</string>
     <string name="about_licenses">オープンソースライセンス</string>
     <string name="about_licenses_sub">FilmShelfを支えるライブラリ</string>
     <string name="about_footer">© Sitavi. GNU GPL v3以降のもとで公開されたフリーソフトウェアです。</string>
     <string name="licenses_app">FilmShelfはGNU General Public License バージョン3以降のもとで公開されたフリーソフトウェアです。</string>
     <string name="licenses_built_with">使用しているもの:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX ライブラリ\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">作品データはIMDbから取得しています。IMDbは限定的な個人利用・非商用利用を認めています。</string>
+    <string name="licenses_data">作品データはTMDBから取得しています。TMDBは限定的な個人利用・非商用利用を認めています。</string>
     <string name="link_failed">リンクを開けませんでした</string>
     <string name="expand">エピソードを表示</string>
     <string name="collapse">エピソードを隠す</string>
@@ -87,5 +87,5 @@
     <string name="season_episode">シーズン%1$d 第%2$d話</string>
     <string name="season_short">シーズン%1$d</string>
     <string name="episode_short">第%1$d話</string>
-    <string name="imdb_hidden">IMDb 非表示</string>
+    <string name="imdb_hidden">TMDB 非表示</string>
 </resources>

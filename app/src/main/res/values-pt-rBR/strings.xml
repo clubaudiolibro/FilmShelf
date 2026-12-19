@@ -24,7 +24,7 @@
     <string name="empty_seen">Busque um filme ou série\ne toque numa estrela para adicionar</string>
     <string name="empty_watchlist">Os títulos para ver depois\naparecerão aqui</string>
     <string name="no_results">Nenhum resultado</string>
-    <string name="search_error">Não foi possível acessar o IMDb</string>
+    <string name="search_error">Não foi possível acessar o TMDB</string>
     <string name="retry">Tentar de novo</string>
 
     <string name="movie">Filme</string>
@@ -73,14 +73,14 @@
     <string name="about_bug">Relatar um problema</string>
     <string name="about_bug_sub">Abrir uma issue no GitHub</string>
     <string name="about_data">Dados dos filmes</string>
-    <string name="about_data_sub">Títulos, pôsteres e sinopses vêm do IMDb</string>
+    <string name="about_data_sub">Títulos, pôsteres e sinopses vêm do TMDB</string>
     <string name="about_licenses">Licenças de código aberto</string>
     <string name="about_licenses_sub">As bibliotecas que formam o FilmShelf</string>
     <string name="about_footer">© Sitavi. Software livre sob a GNU GPL v3 ou posterior.</string>
     <string name="licenses_app">O FilmShelf é software livre sob a Licença Pública Geral GNU, versão 3 ou posterior.</string>
     <string name="licenses_built_with">Construído com:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• Bibliotecas AndroidX\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">Os dados vêm do IMDb, que permite um uso pessoal e não comercial limitado.</string>
+    <string name="licenses_data">Os dados vêm do TMDB, que permite um uso pessoal e não comercial limitado.</string>
     <string name="link_failed">Não foi possível abrir o link</string>
     <string name="expand">Mostrar episódios</string>
     <string name="collapse">Ocultar episódios</string>
@@ -89,5 +89,5 @@
     <string name="season_episode">Temporada %1$d, episódio %2$d</string>
     <string name="season_short">T%1$d</string>
     <string name="episode_short">E%1$d</string>
-    <string name="imdb_hidden">IMDb oculta</string>
+    <string name="imdb_hidden">TMDB oculta</string>
 </resources>

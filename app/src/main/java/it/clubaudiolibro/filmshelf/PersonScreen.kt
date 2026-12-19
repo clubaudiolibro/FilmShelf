@@ -77,7 +77,7 @@ fun PersonScreen(vm: AppViewModel, nav: NavController, id: String) {
     LaunchedEffect(id, reload) {
         error = false
         person = try {
-            Imdb.person(id)
+            Tmdb.person(id)
         } catch (e: Exception) {
             error = true
             null
@@ -118,7 +118,7 @@ private fun PersonContent(vm: AppViewModel, nav: NavController, p: GqlPerson, mo
         val knownYearFirst = compareByDescending<GqlTitle> { it.releaseYear?.year != null }
         p.credits?.edges.orEmpty()
             .mapNotNull { it.node?.title }
-            .filter { it.titleType?.id in Imdb.listableTypes }
+            .filter { it.titleType?.id in Tmdb.listableTypes }
             .distinctBy { it.id }
             .sortedWith(
                 if (oldestFirst) knownYearFirst.thenBy { it.releaseYear?.year ?: 0 }
@@ -140,7 +140,7 @@ private fun PersonContent(vm: AppViewModel, nav: NavController, p: GqlPerson, mo
                     properties = DialogProperties(usePlatformDefaultWidth = false)
                 ) {
                     AsyncImage(
-                        model = Imdb.thumb(photoUrl, 1280),
+                        model = Tmdb.thumb(photoUrl, 1280),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
@@ -163,10 +163,11 @@ private fun PersonContent(vm: AppViewModel, nav: NavController, p: GqlPerson, mo
                 )
                 Column(Modifier.padding(start = 16.dp)) {
                     Text(p.nameText?.text ?: "", style = MaterialTheme.typography.headlineSmall)
-                    val professions = p.primaryProfessions.mapNotNull { it.category?.text }
+                    val professions = p.primaryProfessions.mapNotNull { it.category?.text } +
+                        listOfNotNull(p.birthYear?.let { "classe $it" })
                     if (professions.isNotEmpty()) {
                         Text(
-                            professions.joinToString(", "),
+                            professions.joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -213,14 +214,11 @@ private fun PersonContent(vm: AppViewModel, nav: NavController, p: GqlPerson, mo
             }
         }
         items(filmography, key = { it.id }) { t ->
-            val type = if (t.isTv) "tv" else "movie"
+            val type = "movie"
             val rating = vm.ratingOf(t.id, type)
             MediaCard(
                 title = t.displayTitle,
-                subtitle = listOf(
-                    t.yearText,
-                    stringResource(if (type == "tv") R.string.series else R.string.movie)
-                ).filter { it.isNotBlank() }.joinToString(" • "),
+                subtitle = t.yearText,
                 posterUrl = t.primaryImage?.url,
                 onClick = { nav.navigate("title/$type/${t.id}") },
                 seen = rating > 0,

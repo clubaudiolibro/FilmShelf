@@ -40,6 +40,7 @@ jobs:
       - name: Build signed APK
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
           ./gradlew :app:assembleRelease \
             -Pfs.versionName="1.0.${{ github.run_number }}" \

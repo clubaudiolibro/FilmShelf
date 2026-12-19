@@ -23,7 +23,7 @@
     <string name="empty_seen">Search for a movie or series\nand tap a star to add it</string>
     <string name="empty_watchlist">Titles to watch later\nwill appear here</string>
     <string name="no_results">No results</string>
-    <string name="search_error">Couldn\'t reach IMDb</string>
+    <string name="search_error">Couldn\'t reach TMDB</string>
     <string name="retry">Retry</string>
 
     <string name="movie">Movie</string>
@@ -72,14 +72,14 @@
     <string name="about_bug">Report a bug</string>
     <string name="about_bug_sub">Open an issue on GitHub</string>
     <string name="about_data">Film data</string>
-    <string name="about_data_sub">Titles, posters and synopses come from IMDb</string>
+    <string name="about_data_sub">Titles, posters and plots come from TMDB</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_sub">The libraries that make FilmShelf</string>
     <string name="about_footer">© Sitavi. Free software under the GNU GPL v3 or later.</string>
     <string name="licenses_app">FilmShelf is based on Seenema by Sitavi and is free software under the GNU General Public License, version 3 or later.</string>
     <string name="licenses_built_with">It is built with:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX libraries\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">Film data comes from IMDb, which allows limited personal, non-commercial use.</string>
+    <string name="licenses_data">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="link_failed">Couldn\'t open the link</string>
     <string name="expand">Show episodes</string>
     <string name="collapse">Hide episodes</string>
@@ -88,5 +88,5 @@
     <string name="season_episode">Season %1$d, Episode %2$d</string>
     <string name="season_short">S%1$d</string>
     <string name="episode_short">E%1$d</string>
-    <string name="imdb_hidden">IMDb hidden</string>
+    <string name="imdb_hidden">TMDB score hidden</string>
 </resources>

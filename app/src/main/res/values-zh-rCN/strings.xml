@@ -22,7 +22,7 @@
     <string name="empty_seen">搜索电影或剧集\n点按星星即可添加</string>
     <string name="empty_watchlist">稍后观看的条目\n会显示在这里</string>
     <string name="no_results">没有结果</string>
-    <string name="search_error">无法连接 IMDb</string>
+    <string name="search_error">无法连接 TMDB</string>
     <string name="retry">重试</string>
 
     <string name="movie">电影</string>
@@ -71,14 +71,14 @@
     <string name="about_bug">报告问题</string>
     <string name="about_bug_sub">在 GitHub 上提交 issue</string>
     <string name="about_data">影片数据</string>
-    <string name="about_data_sub">片名、海报和简介来自 IMDb</string>
+    <string name="about_data_sub">片名、海报和简介来自 TMDB</string>
     <string name="about_licenses">开源许可</string>
     <string name="about_licenses_sub">构建 FilmShelf 的库</string>
     <string name="about_footer">© Sitavi。基于 GNU GPL v3 或更高版本的自由软件。</string>
     <string name="licenses_app">FilmShelf 本身是基于 GNU 通用公共许可证第 3 版或更高版本的自由软件。</string>
     <string name="licenses_built_with">使用以下项目构建：</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX 库\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">影片数据来自 IMDb，其允许有限的个人非商业使用。</string>
+    <string name="licenses_data">影片数据来自 TMDB，其允许有限的个人非商业使用。</string>
     <string name="link_failed">无法打开链接</string>
     <string name="expand">显示剧集</string>
     <string name="collapse">隐藏剧集</string>
@@ -87,5 +87,5 @@
     <string name="season_episode">第%1$d季 第%2$d集</string>
     <string name="season_short">第%1$d季</string>
     <string name="episode_short">第%1$d集</string>
-    <string name="imdb_hidden">IMDb 已隐藏</string>
+    <string name="imdb_hidden">TMDB 已隐藏</string>
 </resources>

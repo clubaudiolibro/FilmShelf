@@ -23,7 +23,7 @@
     <string name="empty_seen">कोई फ़िल्म या सीरीज़ खोजें\nऔर जोड़ने के लिए तारे पर टैप करें</string>
     <string name="empty_watchlist">बाद में देखने वाले शीर्षक\nयहाँ दिखाई देंगे</string>
     <string name="no_results">कोई परिणाम नहीं</string>
-    <string name="search_error">IMDb से संपर्क नहीं हो सका</string>
+    <string name="search_error">TMDB से संपर्क नहीं हो सका</string>
     <string name="retry">फिर कोशिश करें</string>
 
     <string name="movie">फ़िल्म</string>
@@ -72,14 +72,14 @@
     <string name="about_bug">बग की रिपोर्ट करें</string>
     <string name="about_bug_sub">GitHub पर issue खोलें</string>
     <string name="about_data">फ़िल्म डेटा</string>
-    <string name="about_data_sub">शीर्षक, पोस्टर और सारांश IMDb से आते हैं</string>
+    <string name="about_data_sub">शीर्षक, पोस्टर और सारांश TMDB से आते हैं</string>
     <string name="about_licenses">ओपन सोर्स लाइसेंस</string>
     <string name="about_licenses_sub">वे लाइब्रेरी जिनसे FilmShelf बना है</string>
     <string name="about_footer">© Sitavi. GNU GPL v3 या बाद के संस्करण के तहत मुक्त सॉफ़्टवेयर।</string>
     <string name="licenses_app">FilmShelf स्वयं GNU जनरल पब्लिक लाइसेंस, संस्करण 3 या बाद के तहत मुक्त सॉफ़्टवेयर है।</string>
     <string name="licenses_built_with">इससे बना है:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX लाइब्रेरी\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">फ़िल्म डेटा IMDb से आता है, जो सीमित व्यक्तिगत, ग़ैर-व्यावसायिक उपयोग की अनुमति देता है।</string>
+    <string name="licenses_data">फ़िल्म डेटा TMDB से आता है, जो सीमित व्यक्तिगत, ग़ैर-व्यावसायिक उपयोग की अनुमति देता है।</string>
     <string name="link_failed">लिंक नहीं खोला जा सका</string>
     <string name="expand">एपिसोड दिखाएँ</string>
     <string name="collapse">एपिसोड छिपाएँ</string>
@@ -88,5 +88,5 @@
     <string name="season_episode">सीज़न %1$d, एपिसोड %2$d</string>
     <string name="season_short">S%1$d</string>
     <string name="episode_short">E%1$d</string>
-    <string name="imdb_hidden">IMDb छिपा हुआ</string>
+    <string name="imdb_hidden">TMDB छिपा हुआ</string>
 </resources>

@@ -24,7 +24,7 @@
     <string name="empty_seen">Cherchez un film ou une série\npuis touchez une étoile pour l\'ajouter</string>
     <string name="empty_watchlist">Les titres à voir plus tard\napparaîtront ici</string>
     <string name="no_results">Aucun résultat</string>
-    <string name="search_error">Impossible de joindre IMDb</string>
+    <string name="search_error">Impossible de joindre TMDB</string>
     <string name="retry">Réessayer</string>
 
     <string name="movie">Film</string>
@@ -73,14 +73,14 @@
     <string name="about_bug">Signaler un problème</string>
     <string name="about_bug_sub">Ouvrir un ticket sur GitHub</string>
     <string name="about_data">Données des films</string>
-    <string name="about_data_sub">Titres, affiches et synopsis proviennent d\'IMDb</string>
+    <string name="about_data_sub">Titres, affiches et synopsis proviennent d\'TMDB</string>
     <string name="about_licenses">Licences open source</string>
     <string name="about_licenses_sub">Les bibliothèques qui font FilmShelf</string>
     <string name="about_footer">© Sitavi. Logiciel libre sous licence GNU GPL v3 ou ultérieure.</string>
     <string name="licenses_app">FilmShelf est un logiciel libre sous licence GNU General Public License, version 3 ou ultérieure.</string>
     <string name="licenses_built_with">Construit avec :</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• Bibliothèques AndroidX\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">Les données des films viennent d\'IMDb, qui autorise un usage personnel et non commercial limité.</string>
+    <string name="licenses_data">Les données des films viennent d\'TMDB, qui autorise un usage personnel et non commercial limité.</string>
     <string name="link_failed">Impossible d\'ouvrir le lien</string>
     <string name="expand">Afficher les épisodes</string>
     <string name="collapse">Masquer les épisodes</string>
@@ -89,5 +89,5 @@
     <string name="season_episode">Saison %1$d, épisode %2$d</string>
     <string name="season_short">S%1$d</string>
     <string name="episode_short">E%1$d</string>
-    <string name="imdb_hidden">IMDb masqué</string>
+    <string name="imdb_hidden">TMDB masqué</string>
 </resources>

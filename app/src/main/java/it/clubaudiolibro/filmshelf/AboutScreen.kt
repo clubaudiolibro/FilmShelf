@@ -89,7 +89,7 @@ import kotlin.math.cos
 
 const val PROJECT_URL = "https://github.com/clubaudiolibro/FilmShelf"
 private const val ISSUES_URL = "$PROJECT_URL/issues"
-private const val IMDB_URL = "https://www.imdb.com"
+private const val IMDB_URL = "https://www.themoviedb.org"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

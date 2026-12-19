@@ -23,7 +23,7 @@
     <string name="empty_seen">Suche einen Film oder eine Serie\nund tippe auf einen Stern</string>
     <string name="empty_watchlist">Titel für später\nerscheinen hier</string>
     <string name="no_results">Keine Ergebnisse</string>
-    <string name="search_error">IMDb nicht erreichbar</string>
+    <string name="search_error">TMDB nicht erreichbar</string>
     <string name="retry">Erneut versuchen</string>
 
     <string name="movie">Film</string>
@@ -72,14 +72,14 @@
     <string name="about_bug">Fehler melden</string>
     <string name="about_bug_sub">Ein Ticket auf GitHub öffnen</string>
     <string name="about_data">Filmdaten</string>
-    <string name="about_data_sub">Titel, Poster und Inhaltsangaben stammen von IMDb</string>
+    <string name="about_data_sub">Titel, Poster und Inhaltsangaben stammen von TMDB</string>
     <string name="about_licenses">Open-Source-Lizenzen</string>
     <string name="about_licenses_sub">Die Bibliotheken hinter FilmShelf</string>
     <string name="about_footer">© Sitavi. Freie Software unter der GNU GPL v3 oder später.</string>
     <string name="licenses_app">FilmShelf selbst ist freie Software unter der GNU General Public License, Version 3 oder später.</string>
     <string name="licenses_built_with">Entwickelt mit:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX-Bibliotheken\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">Die Filmdaten stammen von IMDb, das eine begrenzte private, nicht kommerzielle Nutzung erlaubt.</string>
+    <string name="licenses_data">Die Filmdaten stammen von TMDB, das eine begrenzte private, nicht kommerzielle Nutzung erlaubt.</string>
     <string name="link_failed">Link konnte nicht geöffnet werden</string>
     <string name="expand">Folgen anzeigen</string>
     <string name="collapse">Folgen ausblenden</string>
@@ -88,5 +88,5 @@
     <string name="season_episode">Staffel %1$d, Folge %2$d</string>
     <string name="season_short">S%1$d</string>
     <string name="episode_short">E%1$d</string>
-    <string name="imdb_hidden">IMDb ausgeblendet</string>
+    <string name="imdb_hidden">TMDB ausgeblendet</string>
 </resources>
