@@ -88,7 +88,7 @@ fun TeamScreen(nav: NavController, id: String) {
     LaunchedEffect(id, reload) {
         error = false
         team = try {
-            Imdb.team(id)
+            Tmdb.team(id)
         } catch (e: Exception) {
             error = true
             null

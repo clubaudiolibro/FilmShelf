@@ -23,6 +23,9 @@ android {
         // the build on GitHub passes these, so every APK gets a higher number
         versionCode = (findProperty("fs.versionCode") as String?)?.toInt() ?: 1
         versionName = (findProperty("fs.versionName") as String?) ?: "1.0.0"
+        // the TMDB key comes from the repository secret TMDB_API_KEY at build time
+        val tmdbKey = (findProperty("fs.tmdbKey") as String?) ?: System.getenv("TMDB_API_KEY") ?: ""
+        buildConfigField("String", "TMDB_API_KEY", "\"" + tmdbKey.trim() + "\"")
     }
 
     signingConfigs {

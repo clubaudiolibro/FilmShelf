@@ -22,7 +22,7 @@
     <string name="empty_seen">영화나 시리즈를 검색하고\n별을 눌러 추가하세요</string>
     <string name="empty_watchlist">나중에 볼 작품이\n여기에 표시됩니다</string>
     <string name="no_results">결과 없음</string>
-    <string name="search_error">IMDb에 연결할 수 없습니다</string>
+    <string name="search_error">TMDB에 연결할 수 없습니다</string>
     <string name="retry">다시 시도</string>
 
     <string name="movie">영화</string>
@@ -71,14 +71,14 @@
     <string name="about_bug">버그 신고</string>
     <string name="about_bug_sub">GitHub에 이슈 열기</string>
     <string name="about_data">작품 데이터</string>
-    <string name="about_data_sub">제목, 포스터, 줄거리는 IMDb에서 가져옵니다</string>
+    <string name="about_data_sub">제목, 포스터, 줄거리는 TMDB에서 가져옵니다</string>
     <string name="about_licenses">오픈 소스 라이선스</string>
     <string name="about_licenses_sub">FilmShelf를 이루는 라이브러리</string>
     <string name="about_footer">© Sitavi. GNU GPL v3 이상에 따른 자유 소프트웨어입니다.</string>
     <string name="licenses_app">FilmShelf는 GNU 일반 공중 사용 허가서 버전 3 이상에 따른 자유 소프트웨어입니다.</string>
     <string name="licenses_built_with">사용된 기술:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX 라이브러리\n• OkHttp\n• Coil</string>
-    <string name="licenses_data">작품 데이터는 IMDb에서 제공하며, 제한적인 개인적·비상업적 사용이 허용됩니다.</string>
+    <string name="licenses_data">작품 데이터는 TMDB에서 제공하며, 제한적인 개인적·비상업적 사용이 허용됩니다.</string>
     <string name="link_failed">링크를 열 수 없습니다</string>
     <string name="expand">에피소드 보기</string>
     <string name="collapse">에피소드 숨기기</string>
@@ -87,5 +87,5 @@
     <string name="season_episode">시즌 %1$d, %2$d화</string>
     <string name="season_short">시즌%1$d</string>
     <string name="episode_short">%1$d화</string>
-    <string name="imdb_hidden">IMDb 숨김</string>
+    <string name="imdb_hidden">TMDB 숨김</string>
 </resources>

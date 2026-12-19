@@ -103,7 +103,7 @@ fun Poster(url: String?, modifier: Modifier = Modifier, width: Int = 280) {
             modifier = Modifier.fillMaxSize(0.45f)
         )
         AsyncImage(
-            model = Imdb.thumb(url, width),
+            model = Tmdb.thumb(url, width),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()
@@ -125,7 +125,7 @@ fun PersonImage(url: String?, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize(0.6f)
         )
         AsyncImage(
-            model = Imdb.thumb(url),
+            model = Tmdb.thumb(url),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()
@@ -159,7 +159,7 @@ fun MediaCard(
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             AsyncImage(
-                model = Imdb.thumb(posterUrl, 1280),
+                model = Tmdb.thumb(posterUrl, 1280),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

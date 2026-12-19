@@ -103,7 +103,7 @@ fun TitleScreen(vm: AppViewModel, nav: NavController, type: String, id: String) 
     LaunchedEffect(type, id, reload) {
         error = false
         detail = try {
-            Imdb.title(id).also { vm.refreshPoster(id, type, it.primaryImage?.url) }
+            Tmdb.title(id).also { vm.refreshPoster(id, type, it.primaryImage?.url) }
         } catch (e: Exception) {
             error = true
             null
@@ -154,7 +154,7 @@ private fun TitleContent(
                     properties = DialogProperties(usePlatformDefaultWidth = false)
                 ) {
                     AsyncImage(
-                        model = Imdb.thumb(d.primaryImage?.url, 1280),
+                        model = Tmdb.thumb(d.primaryImage?.url, 1280),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
@@ -174,30 +174,11 @@ private fun TitleContent(
                     width = 500
                 )
                 Column(Modifier.padding(start = 16.dp)) {
-                    // An episode opens with its series, the way IMDb heads the
-                    // page, and the name goes back up to the series itself.
-                    val parentTitle = d.series?.series?.titleText?.text
-                    if (type == EPISODE && !parentTitle.isNullOrBlank() && d.seriesId.isNotBlank()) {
-                        Text(
-                            parentTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable {
-                                val route = "title/tv/${d.seriesId}"
-                                if (!nav.popBackStack(route, inclusive = false)) nav.navigate(route)
-                            }
-                        )
-                        Spacer(Modifier.height(2.dp))
-                    }
                     Text(d.displayTitle, style = MaterialTheme.typography.headlineSmall)
-                    val season = d.seasonNumber
-                    val number = d.episodeInSeason
-                    if (type == EPISODE && season != null && number != null) {
+                    d.otherTitle?.let {
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            stringResource(R.string.season_episode, season, number),
+                            it,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -205,13 +186,10 @@ private fun TitleContent(
                     Spacer(Modifier.height(4.dp))
                     val info = listOfNotNull(
                         d.yearText.ifBlank { null },
-                        if (type == "tv") stringResource(R.string.series) else null,
-                        if (type == EPISODE) stringResource(R.string.episode) else null,
-                        d.runtime?.seconds?.takeIf { it > 0 }?.let { "${it / 60} min" }
-                            .takeIf { type != "tv" },
+                        d.runtime?.seconds?.takeIf { it > 0 }?.let { "${it / 60} min" },
                     ).joinToString("  •  ")
                     val score = d.ratingsSummary?.aggregateRating?.takeIf { it > 0 }?.let {
-                        if (vm.showImdbScore) "IMDb " + "%.1f".format(it) + "/10"
+                        if (vm.showImdbScore) "TMDB " + "%.1f".format(it) + "/10"
                         else stringResource(R.string.imdb_hidden)
                     }
                     if (info.isNotBlank() || score != null) {
@@ -226,7 +204,7 @@ private fun TitleContent(
                                         // styled like the rest of the line: it toggles
                                         // the score, it does not open a page
                                         LinkAnnotation.Clickable(
-                                            "imdb",
+                                            "score",
                                             TextLinkStyles(SpanStyle(textDecoration = TextDecoration.None)),
                                         ) { vm.toggleImdbScore() }
                                     ) { append(score) }
@@ -267,19 +245,11 @@ private fun TitleContent(
                     Text(overview, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(12.dp))
                 }
-                // Rated or listed from here, an episode must carry the same
-                // series link the season list writes, or it would surface in
-                // the library as a title of its own.
-                val partOf = if (type == EPISODE) d.partOf else ""
-                val parent = d.series?.series?.takeIf { partOf.isNotBlank() }?.let {
-                    SeriesRef(it.id, it.displayTitle, it.yearText, it.primaryImage?.url)
-                }
                 val myRating = vm.ratingOf(d.id, type)
                 Box(Modifier.align(Alignment.CenterHorizontally)) {
                     StarRating(myRating, starSize = 38.dp) {
                         vm.rate(
                             d.id, type, d.displayTitle, d.yearText, d.primaryImage?.url, it,
-                            partOf = partOf, series = parent,
                         )
                     }
                 }
@@ -331,7 +301,6 @@ private fun TitleContent(
                     onClick = {
                         vm.toggleWatchlist(
                             d.id, type, d.displayTitle, d.yearText, d.primaryImage?.url,
-                            partOf = partOf, series = parent,
                         )
                     },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -345,24 +314,14 @@ private fun TitleContent(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (inWatchlist) R.string.watchlist_remove else R.string.watchlist_add))
                 }
-                val trailerUrl = d.trailerMp4
                 Spacer(Modifier.height(16.dp))
-                if (trailerUrl != null) {
-                    TrailerPlayer(
-                        url = trailerUrl,
-                        thumbUrl = d.trailer?.thumbnail?.url ?: d.primaryImage?.url,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                            .clip(RoundedCornerShape(12.dp))
-                    )
-                } else {
+                run {
                     OutlinedButton(
                         onClick = {
                             val q = URLEncoder.encode("${d.displayTitle} ${d.yearText} trailer", "UTF-8")
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$q"))
-                            )
+                            val link = d.youtubeKey?.let { "https://www.youtube.com/watch?v=$it" }
+                                ?: "https://www.youtube.com/results?search_query=$q"
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -371,21 +330,6 @@ private fun TitleContent(
                         Text(stringResource(R.string.trailer))
                     }
                 }
-            }
-        }
-        if (type == "tv" && d.isSeriesRun) {
-            item {
-                Text(
-                    stringResource(R.string.seasons),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 6.dp)
-                )
-            }
-            item {
-                SeasonEpisodes(
-                    vm, nav,
-                    SeriesRef(d.id, d.displayTitle, d.yearText, d.primaryImage?.url)
-                )
             }
         }
         val cast = d.credits?.edges.orEmpty().mapNotNull { it.node }.filter { it.name != null }
@@ -461,7 +405,7 @@ private fun TrailerPlayer(url: String, thumbUrl: String?, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         if (!playing) {
             AsyncImage(
-                model = Imdb.thumb(thumbUrl, 780),
+                model = Tmdb.thumb(thumbUrl, 780),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
