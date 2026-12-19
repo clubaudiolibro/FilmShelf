@@ -1,16 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A plain film frame, shown while a poster loads or when there is none. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- clapper top strip with notches -->
     <path
         android:fillColor="#FF000000"
-        android:fillType="evenOdd"
-        android:pathData="M2,3.5 H22 V8.5 H2 Z M6,3.5 L8,8.5 L10,8.5 L8,3.5 Z M11,3.5 L13,8.5 L15,8.5 L13,3.5 Z M16,3.5 L18,8.5 L20,8.5 L18,3.5 Z" />
-    <!-- clapper body -->
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M2,10 H22 V18 Q22,20 20,20 H4 Q2,20 2,18 Z" />
+        android:pathData="M4,3h16a1,1 0,0 1,1 1v16a1,1 0,0 1,-1 1H4a1,1 0,0 1,-1 -1V4a1,1 0,0 1,1 -1zM5,5v2h2V5H5zM17,5v2h2V5h-2zM5,9v2h2V9H5zM17,9v2h2V9h-2zM5,13v2h2v-2H5zM17,13v2h2v-2h-2zM5,17v2h2v-2H5zM17,17v2h2v-2h-2zM9,5v14h6V5H9z" />
 </vector>

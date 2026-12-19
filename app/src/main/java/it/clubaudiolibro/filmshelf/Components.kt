@@ -89,10 +89,10 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 
 @Composable
-fun Poster(url: String?, modifier: Modifier = Modifier, width: Int = 280) {
+fun Poster(url: String?, modifier: Modifier = Modifier, width: Int = 280, corner: Dp = 8.dp) {
     Box(
         modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(corner))
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {

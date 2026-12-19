@@ -20,6 +20,14 @@
 
 package it.clubaudiolibro.filmshelf
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -102,7 +110,7 @@ fun RateButton(
     originalTitle: String?,
     year: String,
     posterUrl: String?,
-    content: @Composable (rating: Int, open: () -> Unit) -> Unit = { rating, open -> RatingChip(rating, open) },
+    content: @Composable (rating: Int, open: () -> Unit) -> Unit = { rating, open -> VoteCircle(rating, open) },
 ) {
     var editing by remember { mutableStateOf(false) }
     val item = vm.itemOf(id, "movie")
@@ -119,6 +127,10 @@ fun RateButton(
             },
             onRemove = { vm.removeSeen(id); editing = false },
             onDismiss = { editing = false },
+            onWatchlist = {
+                vm.toggleWatchlist(id, "movie", title, year, posterUrl)
+                editing = false
+            }.takeIf { item == null },
         )
     }
 }
@@ -132,6 +144,7 @@ fun SeenDialog(
     onSave: (rating: Int, date: LocalDate, tags: List<String>, note: String) -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
+    onWatchlist: (() -> Unit)? = null,
 ) {
     var rating by rememberSaveable { mutableIntStateOf(item?.rating?.takeIf { it > 0 } ?: 14) }
     var date by rememberSaveable {
@@ -162,52 +175,68 @@ fun SeenDialog(
         ) { DatePicker(state) }
     }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Fs.Card,
+        contentColor = Fs.Ink,
+    ) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(title, fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+            Column {
+                Label("DATA DI VISIONE")
+                Surface(
+                    onClick = { pickingDate = true },
+                    shape = RoundedCornerShape(12.dp),
+                    color = Fs.Bg,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                ) {
+                    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = 14.dp)) {
+                        Text(displayDate(date.toString()), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                }
+            }
+            Column {
                 Label("VOTO")
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedIconButton(onClick = { rating = (rating - 1).coerceAtLeast(1) }) { Text("−") }
-                    Text(
-                        formatRating(rating),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                    FilledIconButton(onClick = { rating = (rating + 1).coerceAtMost(20) }) { Text("+") }
-                }
-                Slider(
-                    value = rating / 2f,
-                    onValueChange = { rating = (it * 2).toInt().coerceIn(1, 20) },
-                    valueRange = 0.5f..10f,
-                    steps = 18,
-                )
-                Spacer(Modifier.height(8.dp))
-                Label("DATA DI VISIONE")
-                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(displayDate(date.toString()))
-                }
-                Spacer(Modifier.height(12.dp))
-                Label("TAG")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    vm.allTags.forEach { tag ->
-                        FilterChip(
-                            selected = tag in tags,
-                            onClick = { tags = if (tag in tags) tags - tag else tags + tag },
-                            label = { Text(tag) },
+                    RingText("−", "Meno mezzo punto", { rating = (rating - 1).coerceAtLeast(1) }, 44.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(formatRating(rating), fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp)
+                        Slider(
+                            value = rating / 2f,
+                            onValueChange = { rating = (it * 2).toInt().coerceIn(1, 20) },
+                            valueRange = 0.5f..10f,
+                            steps = 18,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Fs.Accent,
+                                activeTrackColor = Fs.Accent,
+                                inactiveTrackColor = Fs.Bg,
+                                activeTickColor = Fs.Accent,
+                                inactiveTickColor = Fs.Dash,
+                            ),
                         )
                     }
-                    AssistChip(
-                        onClick = { newTag = "" },
-                        label = { Text("Nuovo") },
-                        leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    )
+                    RingText("+", "Più mezzo punto", { rating = (rating + 1).coerceAtMost(20) }, 44.dp)
+                }
+            }
+            Column {
+                Label("TAG")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    vm.allTags.forEach { tag ->
+                        TagPill(tag, selected = tag in tags) { tags = if (tag in tags) tags - tag else tags + tag }
+                    }
+                    TagPill("+ Nuovo", selected = false, dashed = true) { newTag = "" }
                 }
                 newTag?.let { value ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                         OutlinedTextField(
                             value = value,
                             onValueChange = { newTag = it },
@@ -227,35 +256,61 @@ fun SeenDialog(
                         }) { Text("Aggiungi") }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Note") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (item != null) {
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = onRemove) { Text("Togli dai visti") }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text("Note") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = { onSave(rating, date, tags, note) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Fs.Accent, contentColor = Color.White),
+                    modifier = Modifier.weight(1f).height(50.dp),
+                ) { Text(if (item == null) "Aggiungi ai visti" else "Salva", fontWeight = FontWeight.Bold) }
+                if (onWatchlist != null && item == null) {
+                    OutlinedButton(onClick = onWatchlist, modifier = Modifier.height(50.dp)) {
+                        Text("Da vedere", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(rating, date, tags, note) }) {
-                Text(if (item == null) "Aggiungi ai visti" else "Salva")
+            if (item != null) {
+                TextButton(onClick = onRemove) { Text("Togli dai visti", color = Fs.Accent) }
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
-    )
+        }
+    }
+}
+
+/** A tag to switch on or off; the dashed one adds a new tag. */
+@Composable
+fun TagPill(text: String, selected: Boolean, dashed: Boolean = false, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) Fs.Ink else Color.Transparent,
+        contentColor = if (selected) Fs.Card else if (dashed) Fs.Muted else Fs.Ink,
+        border = BorderStroke(1.5.dp, if (dashed) Fs.Muted else Fs.Ink),
+    ) {
+        Text(
+            text,
+            fontFamily = Bricolage,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
 }
 
 @Composable
 private fun Label(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(bottom = 4.dp),
+        fontFamily = Bricolage,
+        fontWeight = FontWeight.Bold,
+        fontSize = 12.sp,
+        color = Fs.Muted,
+        modifier = Modifier.padding(bottom = 6.dp),
     )
 }

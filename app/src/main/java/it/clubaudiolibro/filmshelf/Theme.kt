@@ -20,25 +20,71 @@
 
 package it.clubaudiolibro.filmshelf
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+
+/** The "Biglietto" look in its Menta palette: one fixed light theme. */
+object Fs {
+    val Bg = Color(0xFFDCEAE2) // mint ground
+    val Card = Color(0xFFF7FBF8) // ticket paper
+    val Ink = Color(0xFF123C32) // forest green text
+    val Muted = Color(0xFF476A60)
+    val Dash = Color(0xFFC2D7CB) // perforation and quiet fills
+    val Accent = Color(0xFFE0364F) // cherry
+}
+
+val Bricolage = FontFamily(
+    Font(R.font.bricolage_400, FontWeight.Normal),
+    Font(R.font.bricolage_500, FontWeight.Medium),
+    Font(R.font.bricolage_700, FontWeight.Bold),
+    Font(R.font.bricolage_800, FontWeight.ExtraBold),
+)
+
+private val scheme = lightColorScheme(
+    primary = Fs.Ink,
+    onPrimary = Fs.Card,
+    primaryContainer = Fs.Dash,
+    onPrimaryContainer = Fs.Ink,
+    secondary = Fs.Accent,
+    onSecondary = Color.White,
+    secondaryContainer = Fs.Ink,
+    onSecondaryContainer = Fs.Card,
+    tertiary = Fs.Accent,
+    background = Fs.Bg,
+    onBackground = Fs.Ink,
+    surface = Fs.Bg,
+    onSurface = Fs.Ink,
+    surfaceVariant = Fs.Dash,
+    onSurfaceVariant = Fs.Muted,
+    surfaceContainerLowest = Fs.Card,
+    surfaceContainerLow = Fs.Card,
+    surfaceContainer = Fs.Card,
+    surfaceContainerHigh = Fs.Card,
+    surfaceContainerHighest = Fs.Card,
+    outline = Fs.Muted,
+    outlineVariant = Fs.Dash,
+    error = Fs.Accent,
+)
+
+private fun Typography.withFont(): Typography {
+    fun TextStyle.f() = copy(fontFamily = Bricolage)
+    return copy(
+        displayLarge = displayLarge.f(), displayMedium = displayMedium.f(), displaySmall = displaySmall.f(),
+        headlineLarge = headlineLarge.f(), headlineMedium = headlineMedium.f(), headlineSmall = headlineSmall.f(),
+        titleLarge = titleLarge.f(), titleMedium = titleMedium.f(), titleSmall = titleSmall.f(),
+        bodyLarge = bodyLarge.f(), bodyMedium = bodyMedium.f(), bodySmall = bodySmall.f(),
+        labelLarge = labelLarge.f(), labelMedium = labelMedium.f(), labelSmall = labelSmall.f(),
+    )
+}
 
 @Composable
 fun MovieTrackerTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
-    val scheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme()
-        else -> lightColorScheme()
-    }
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme, typography = Typography().withFont(), content = content)
 }
