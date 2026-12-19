@@ -13,15 +13,16 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "sitavi.seenema"
+    namespace = "it.clubaudiolibro.filmshelf"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "sitavi.seenema"
+        applicationId = "it.clubaudiolibro.filmshelf"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.2.3"
+        // the build on GitHub passes these, so every APK gets a higher number
+        versionCode = (findProperty("fs.versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("fs.versionName") as String?) ?: "1.0.0"
     }
 
     signingConfigs {

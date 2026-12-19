@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Seenema: 映画記録</string>
-    <string name="brand">Seenema</string>
+    <string name="app_name">FilmShelf</string>
+    <string name="brand">FilmShelf</string>
 
     <string name="search_hint">映画、シリーズ、人物…</string>
     <string name="tab_seen">鑑賞済み (%1$d)</string>
@@ -73,9 +73,9 @@
     <string name="about_data">作品データ</string>
     <string name="about_data_sub">タイトル・ポスター・あらすじはIMDb提供</string>
     <string name="about_licenses">オープンソースライセンス</string>
-    <string name="about_licenses_sub">Seenemaを支えるライブラリ</string>
+    <string name="about_licenses_sub">FilmShelfを支えるライブラリ</string>
     <string name="about_footer">© Sitavi. GNU GPL v3以降のもとで公開されたフリーソフトウェアです。</string>
-    <string name="licenses_app">SeenemaはGNU General Public License バージョン3以降のもとで公開されたフリーソフトウェアです。</string>
+    <string name="licenses_app">FilmShelfはGNU General Public License バージョン3以降のもとで公開されたフリーソフトウェアです。</string>
     <string name="licenses_built_with">使用しているもの:</string>
     <string name="licenses_list">• Jetpack Compose\n• Material 3\n• AndroidX ライブラリ\n• OkHttp\n• Coil</string>
     <string name="licenses_data">作品データはIMDbから取得しています。IMDbは限定的な個人利用・非商用利用を認めています。</string>

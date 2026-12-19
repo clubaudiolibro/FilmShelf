@@ -1,34 +1,23 @@
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Seenema" width="112">
-</p>
+# FilmShelf
 
-<h1 align="center">Seenema: Movie Tracker</h1>
+App Android personale per tenere il diario dei film visti: voto da 1 a 10, tag, note,
+lista "Da vedere", statistiche e pagine degli attori, con dati da TMDB.
 
-<p align="center">
-  Track the films and series you have watched, rate them, and keep a list of what to watch next.<br>
-  No account, no ads, no tracking, locally saved.
-</p>
+FilmShelf è un fork di [Seenema](https://github.com/Sitavi/Seenema-movie-tracker) di Sitavi
+ed è distribuito, come l'originale, sotto la GNU General Public License v3 o successiva
+(vedi `LICENSE`).
 
-<p align="center">
-  <a href="https://f-droid.org/packages/sitavi.seenema/">
-    <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">
-  </a>
-</p>
+## Installazione e aggiornamenti
 
-<p align="center">
-  <img src="docs/screenshots/hero.png" alt="Seenema: the seen list, search results, a film page, and a director's filmography" width="100%">
-</p>
+Ogni modifica unita su `main` crea in automatico una nuova Release con il file
+`filmshelf.apk`. Si installa e si aggiorna con [Obtainium](https://github.com/ImranR98/Obtainium)
+puntandolo a questo repository.
 
-## Features
+## Build
 
-- 🔍 **Search** films, series and people.
-- ⭐ **Rate in one tap** a film or a series to add it to your seen list.
-- 🕐 **Watch later** saves anything for later, and it moves over to your seen list once you rate it.
-- 🎞️ **Title pages** with the synopsis, IMDb score, cast, complete crew, and trailer, which plays in the app.
-- 👤 **People pages** with their full filmography.
-- 📝 **Notes** field to add a personal note and the date you watched something.
-- 📄 **Backup** is easy with a plain CSV file on your phone, not an account somewhere.
+La GitHub Action `Build APK` firma l'app con la chiave salvata nei Secrets del repository:
 
-Everything sits in `Android/media/sitavi.seenema/seenema.csv`. "Share CSV" in the top-right menu exports it and "Import CSV" brings it back, which is how you move to a new phone or restore a backup.
+- `SIGNING_KEYSTORE`: il keystore PKCS12 in base64
+- `SIGNING_PASSWORD`: la sua password (alias `filmshelf`)
 
-> ⚠️ Android deletes that folder when the app is uninstalled, so regular backups are recommended.
+Le pull request vengono compilate dalla Action `Check`, che allega un APK di prova.
