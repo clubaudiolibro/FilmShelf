@@ -20,56 +20,44 @@
 
 package it.clubaudiolibro.filmshelf
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.FilterChip
-import androidx.compose.ui.text.style.TextOverflow
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -86,79 +74,45 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.navigation.NavController
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: AppViewModel, nav: NavController) {
     val context = LocalContext.current
-    var active by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var menuOpen by remember { mutableStateOf(false) }
-    var sortMenuOpen by remember { mutableStateOf(false) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) vm.importCsv(uri)
     }
-
-    val seenItems = remember(vm.seen) { vm.items(Status.SEEN) }
-    val watchItems = remember(vm.seen) { vm.items(Status.WATCHLIST) }
     Scaffold(
-        snackbarHost = { SnackbarHost(vm.snackbarHostState) },
-        bottomBar = {
-            if (!active) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        icon = { Icon(Icons.Default.Star, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_seen, seenItems.size)) }
-                    )
-                    NavigationBarItem(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        icon = {
-                            Icon(
-                                painterResource(R.drawable.ic_watch_later),
-                                contentDescription = null
-                            )
-                        },
-                        label = { Text(stringResource(R.string.tab_watchlist, watchItems.size)) }
-                    )
-                    NavigationBarItem(
-                        selected = tab == 2,
-                        onClick = { tab = 2 },
-                        icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                        label = { Text("Statistiche") }
-                    )
-                }
-            }
-        }
+        containerColor = Fs.Bg,
+        snackbarHost = { SnackbarHost(vm.snackbarHostState, Modifier.padding(bottom = 80.dp)) },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!active) {
+        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            Column(Modifier.fillMaxSize()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, top = 8.dp, bottom = 4.dp, end = 4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
                 ) {
-                    Icon(
-                        painterResource(R.drawable.ic_logo),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(30.dp)
+                    Text(
+                        when (tab) { 1 -> "Da vedere"; 2 -> "Statistiche"; else -> "FilmShelf" },
+                        fontFamily = Bricolage,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp,
+                        letterSpacing = (-0.8).sp,
+                        color = Fs.Ink,
+                        modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.brand), style = MaterialTheme.typography.headlineMedium)
-                    Spacer(Modifier.weight(1f))
-                    // global actions live top right, next to the app name
+                    SquareButton(Icons.Default.Search, "Cerca", { nav.navigate("add") }, dark = true)
                     Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu))
-                        }
+                        SquareButton(Icons.Default.MoreVert, stringResource(R.string.menu), { menuOpen = true })
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.share_csv)) },
@@ -176,145 +130,160 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                         }
                     }
                 }
+                when (tab) {
+                    0 -> SeenTab(vm, nav)
+                    1 -> WatchTab(vm, nav)
+                    else -> Box(Modifier.padding(bottom = 80.dp)) { StatsContent(vm) }
+                }
             }
-            SearchBar(
-                query = vm.query,
-                onQueryChange = vm::onQueryChange,
-                onSearch = {},
-                active = active,
-                onActiveChange = { active = it },
-                placeholder = { Text(stringResource(R.string.search_hint)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (active) IconButton(onClick = {
-                        if (vm.query.isBlank()) active = false else vm.onQueryChange("")
-                    }) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear)) }
-                },
-                windowInsets = WindowInsets(0.dp),
+            TicketNavBar(
+                selected = tab,
+                onSelect = { tab = it },
+                onAdd = { nav.navigate("add") },
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .then(if (active) Modifier else Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-            ) {
-                SearchResults(vm, nav)
-            }
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            )
+        }
+    }
+}
 
-            if (tab == 2) {
-                StatsContent(vm)
-            } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 12.dp, end = 4.dp)
-            ) {
-                if (tab == 0) {
-                    IconButton(onClick = { vm.toggleGrid() }) {
-                        Icon(
-                            if (vm.gridView) Icons.AutoMirrored.Filled.List else Icons.Default.Menu,
-                            contentDescription = if (vm.gridView) "Vista a lista" else "Vista a griglia",
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Box {
-                    TextButton(onClick = { sortMenuOpen = true }) {
-                        Text(stringResource(R.string.sort_by, stringResource(sortLabel(vm.sortMode))))
-                    }
-                    DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
-                        listOf(SortMode.DATE, SortMode.RATING, SortMode.YEAR).forEach { mode ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(sortLabel(mode))) },
-                                trailingIcon = if (mode == vm.sortMode) {
-                                    { Icon(Icons.Default.Check, contentDescription = null) }
-                                } else null,
-                                onClick = { vm.setSort(mode); sortMenuOpen = false }
-                            )
-                        }
-                    }
-                }
-                // direction toggle sits right of the selector, Files-app style
-                IconButton(onClick = { vm.setSortDirection(!vm.sortAsc) }) {
-                    Icon(
-                        painterResource(R.drawable.ic_arrow_down),
-                        contentDescription = stringResource(
-                            if (vm.sortAsc) R.string.sort_asc else R.string.sort_desc
-                        ),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .rotate(if (vm.sortAsc) 180f else 0f)
+@Composable
+private fun SeenTab(vm: AppViewModel, nav: NavController) {
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    val list = remember(vm.seen, vm.sortMode, vm.sortAsc, vm.tagFilter) { vm.sortedItems(Status.SEEN) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+    ) {
+        Text(
+            "Visti · ${list.size}",
+            fontFamily = Bricolage,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            color = Fs.Muted,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            TextButton(onClick = { sortMenuOpen = true }) {
+                Text(stringResource(sortLabel(vm.sortMode)), color = Fs.Ink, fontSize = 13.sp)
+            }
+            DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                listOf(SortMode.DATE, SortMode.RATING, SortMode.YEAR).forEach { mode ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(sortLabel(mode))) },
+                        trailingIcon = if (mode == vm.sortMode) {
+                            { Icon(Icons.Default.Check, contentDescription = null) }
+                        } else null,
+                        onClick = { vm.setSort(mode); sortMenuOpen = false }
                     )
                 }
-            }
-
-            if (tab == 0 && vm.allTags.isNotEmpty()) {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                ) {
-                    items(vm.allTags) { tag ->
-                        FilterChip(
-                            selected = tag in vm.tagFilter,
-                            onClick = { vm.toggleTagFilter(tag) },
-                            label = { Text(tag) },
-                        )
-                    }
-                }
-            }
-            val tabStatus = if (tab == 0) Status.SEEN else Status.WATCHLIST
-            val list = remember(vm.seen, tabStatus, vm.sortMode, vm.sortAsc, vm.tagFilter) {
-                vm.sortedItems(tabStatus)
-            }
-            // the date of every card in one pass; each one scans the library
-            val dates = remember(list) {
-                list.associate {
-                    "${it.mediaType}-${it.id}" to vm.cardDate(it.id, it.mediaType, tabStatus).ifBlank { null }
-                        ?.let { d -> displayDate(d) }.orEmpty()
-                }
-            }
-            if (list.isEmpty()) {
-                Centered {
-                    Text(
-                        stringResource(if (tab == 0) R.string.empty_seen else R.string.empty_watchlist),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else if (tab == 0 && vm.gridView) {
-                PosterGrid(vm, nav, list)
-            } else {
-                val listState = rememberLazyListState()
-                Box(Modifier.fillMaxSize()) {
-                LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
-                    items(list, key = { "${it.mediaType}-${it.id}" }) { item ->
-                        MediaCard(
-                            title = item.title,
-                            subtitle = item.year,
-                            date = dates["${item.mediaType}-${item.id}"].orEmpty(),
-                            posterUrl = item.posterUrl.ifBlank { null },
-                            onClick = { nav.navigate("title/${item.mediaType}/${item.id}") },
-                            seen = item.rating > 0,
-                            watchLater = item.status == Status.WATCHLIST,
-                            onWatchLater = {
-                                vm.toggleWatchlist(item.id, item.mediaType, item.title, item.year, item.posterUrl)
-                            },
-                        ) {
-                            RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl)
-                        }
-                    }
-                }
-                FastScroller(listState) { i ->
-                    list.getOrNull(i)?.let { item ->
-                        when (vm.sortMode) {
-                            SortMode.RATING -> if (item.rating > 0) formatRating(item.rating) else "—"
-                            SortMode.YEAR -> item.year.ifBlank { "—" }
-                            else -> dates["${item.mediaType}-${item.id}"].orEmpty()
-                        }
-                    }
-                }
-                }
-            }
             }
         }
+        IconButton(onClick = { vm.setSortDirection(!vm.sortAsc) }) {
+            Icon(
+                painterResource(R.drawable.ic_arrow_down),
+                contentDescription = stringResource(if (vm.sortAsc) R.string.sort_asc else R.string.sort_desc),
+                tint = Fs.Ink,
+                modifier = Modifier.rotate(if (vm.sortAsc) 180f else 0f),
+            )
+        }
+        IconButton(onClick = { vm.toggleGrid() }) {
+            Icon(
+                if (vm.gridView) Icons.AutoMirrored.Filled.List else Icons.Default.Menu,
+                contentDescription = if (vm.gridView) "Vista a biglietti" else "Vista a griglia",
+                tint = Fs.Ink,
+            )
+        }
+    }
+    val tags = vm.allTags
+    if (tags.isNotEmpty()) {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+        ) {
+            items(tags) { tag -> TagPill(tag, selected = tag in vm.tagFilter) { vm.toggleTagFilter(tag) } }
+        }
+    }
+    when {
+        list.isEmpty() -> EmptyNote(
+            if (vm.tagFilter.isNotEmpty()) "Nessun film con questi tag"
+            else "Tocca + per aggiungere il primo film che hai visto"
+        )
+        vm.gridView -> PosterGrid(vm, nav, list)
+        else -> TicketList(list, vm) { item ->
+            TicketCard(
+                title = item.title,
+                meta = listOf(item.year, runtimeText(item.runtime)).filter { it.isNotBlank() }.joinToString(" · "),
+                date = displayDate(item.addedAt),
+                tags = item.tags,
+                posterUrl = item.posterUrl.ifBlank { null },
+                onClick = { nav.navigate("title/movie/${item.id}") },
+            ) {
+                RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WatchTab(vm: AppViewModel, nav: NavController) {
+    val list = remember(vm.seen, vm.sortMode, vm.sortAsc) { vm.sortedItems(Status.WATCHLIST) }
+    Text(
+        if (list.size == 1) "1 film in programma" else "${list.size} film in programma",
+        fontFamily = Bricolage,
+        fontSize = 13.sp,
+        color = Fs.Muted,
+        modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
+    )
+    if (list.isEmpty()) {
+        EmptyNote("I film da vedere compariranno qui")
+        return
+    }
+    TicketList(list, vm) { item ->
+        TicketCard(
+            title = item.title,
+            meta = listOf(item.year, runtimeText(item.runtime)).filter { it.isNotBlank() }.joinToString(" · "),
+            date = "Aggiunto " + displayDate(item.addedAt),
+            tags = emptyList(),
+            posterUrl = item.posterUrl.ifBlank { null },
+            onClick = { nav.navigate("title/movie/${item.id}") },
+        ) {
+            RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl) { _, open ->
+                CheckRing(open)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TicketList(list: List<SeenItem>, vm: AppViewModel, row: @Composable (SeenItem) -> Unit) {
+    val state = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = state,
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 110.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(list, key = { it.id }) { row(it) }
+        }
+        FastScroller(state) { i ->
+            list.getOrNull(i)?.let { item ->
+                when (vm.sortMode) {
+                    SortMode.RATING -> if (item.rating > 0) formatRating(item.rating) else "—"
+                    SortMode.YEAR -> item.year.ifBlank { "—" }
+                    else -> displayDate(item.addedAt).drop(3)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyNote(text: String) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(text, textAlign = TextAlign.Center, color = Fs.Muted, fontFamily = Bricolage, fontSize = 15.sp)
     }
 }
 
@@ -323,39 +292,47 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
 private fun PosterGrid(vm: AppViewModel, nav: NavController, list: List<SeenItem>) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 110.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         gridItems(list, key = { it.id }) { item ->
-            Column(Modifier.clickable { nav.navigate("title/${item.mediaType}/${item.id}") }) {
+            Column(Modifier.clickable { nav.navigate("title/movie/${item.id}") }) {
                 Box {
                     Poster(
                         item.posterUrl.ifBlank { null },
                         Modifier.fillMaxWidth().aspectRatio(2f / 3f),
                         width = 342,
+                        corner = 10.dp,
                     )
                     if (item.rating > 0) {
                         Text(
                             formatRating(item.rating),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontFamily = Bricolage,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            color = Fs.Ink,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(6.dp)
-                                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                                .background(Fs.Card, RoundedCornerShape(9.dp))
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
                         )
                     }
                 }
                 Text(
                     item.title,
-                    style = MaterialTheme.typography.labelLarge,
+                    fontFamily = Bricolage,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    color = Fs.Ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 6.dp),
                 )
+                Text(item.year, fontFamily = Bricolage, fontSize = 11.sp, color = Fs.Muted)
             }
         }
     }
@@ -365,59 +342,6 @@ private fun sortLabel(mode: String): Int = when (mode) {
     SortMode.RATING -> R.string.sort_rating
     SortMode.YEAR -> R.string.sort_year
     else -> R.string.sort_date
-}
-
-@Composable
-private fun SearchResults(vm: AppViewModel, nav: NavController) {
-    if (vm.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
-    LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-        items(vm.results, key = { it.id }) { r ->
-            if (r.isPerson) {
-                MediaCard(
-                    title = r.l,
-                    subtitle = r.s ?: stringResource(R.string.person),
-                    posterUrl = r.i?.imageUrl,
-                    onClick = { nav.navigate("person/${r.id}") },
-                )
-            } else {
-                val rating = vm.ratingOf(r.id, r.mediaType)
-                MediaCard(
-                    title = r.l,
-                    subtitle = listOfNotNull(r.year.ifBlank { null }, r.s).joinToString(" • "),
-                    posterUrl = r.i?.imageUrl,
-                    date = vm.cardDate(r.id, r.mediaType).ifBlank { null }?.let { displayDate(it) }.orEmpty(),
-                    onClick = { nav.navigate("title/${r.mediaType}/${r.id}") },
-                    seen = rating > 0,
-                    watchLater = vm.statusOf(r.id, r.mediaType) == Status.WATCHLIST,
-                    onWatchLater = { vm.toggleWatchlist(r.id, r.mediaType, r.l, r.year, r.i?.imageUrl) },
-                ) {
-                    RateButton(vm, r.id, r.l, r.s, r.year, r.i?.imageUrl)
-                }
-            }
-        }
-        if (!vm.searching && vm.searchFailed) {
-            item {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth().padding(24.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.search_error),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    TextButton(onClick = { vm.retrySearch() }) { Text(stringResource(R.string.retry)) }
-                }
-            }
-        } else if (!vm.searching && vm.query.isNotBlank() && vm.results.isEmpty()) {
-            item {
-                Text(
-                    stringResource(R.string.no_results),
-                    modifier = Modifier.padding(24.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
 }
 
 private fun shareCsv(context: Context, vm: AppViewModel) {

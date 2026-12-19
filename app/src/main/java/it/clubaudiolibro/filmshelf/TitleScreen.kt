@@ -20,6 +20,9 @@
 
 package it.clubaudiolibro.filmshelf
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -110,9 +113,11 @@ fun TitleScreen(vm: AppViewModel, nav: NavController, type: String, id: String) 
         }
     }
     Scaffold(
+        containerColor = Fs.Bg,
         snackbarHost = { SnackbarHost(vm.snackbarHostState) },
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Fs.Bg),
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = { nav.popBackStack() }) {
@@ -174,7 +179,7 @@ private fun TitleContent(
                     width = 500
                 )
                 Column(Modifier.padding(start = 16.dp)) {
-                    Text(d.displayTitle, style = MaterialTheme.typography.headlineSmall)
+                    Text(d.displayTitle, fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 28.sp, color = Fs.Ink)
                     d.otherTitle?.let {
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -248,37 +253,43 @@ private fun TitleContent(
                 RateButton(
                     vm, d.id, d.displayTitle, d.originalTitle, d.yearText, d.primaryImage?.url,
                 ) { rating, open ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (rating > 0) {
-                            val item = vm.itemOf(d.id, type)
-                            Text(
-                                formatRating(rating) + " / 10",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                listOfNotNull(
-                                    item?.addedAt?.let { displayDate(it) },
-                                    item?.tags?.takeIf { it.isNotEmpty() }?.joinToString(", "),
-                                ).joinToString("  •  "),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            item?.note?.takeIf { it.isNotBlank() }?.let {
-                                Spacer(Modifier.height(4.dp))
-                                Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                    if (rating > 0) {
+                        val item = vm.itemOf(d.id, type)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Fs.Card)
+                                .clickable(onClick = open)
+                        ) {
+                            Column(
+                                Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text("IL TUO BIGLIETTO", fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.8.sp, color = Fs.Muted)
+                                Text(displayDate(item?.addedAt.orEmpty()), fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Fs.Ink)
+                                item?.tags?.takeIf { it.isNotEmpty() }?.let { tags ->
+                                    Text(tags.joinToString(" · ") { it.uppercase() }, fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.6.sp, color = Fs.Accent)
+                                }
+                                item?.note?.takeIf { it.isNotBlank() }?.let {
+                                    Text(it, fontFamily = Bricolage, fontSize = 13.sp, lineHeight = 18.sp, color = Fs.Ink)
+                                }
                             }
-                            TextButton(onClick = open) {
-                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.edit))
+                            DashedLine(Modifier.width(2.dp).height(110.dp).padding(vertical = 12.dp).align(Alignment.CenterVertically))
+                            Column(
+                                Modifier.width(88.dp).align(Alignment.CenterVertically),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(formatRating(rating), fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 38.sp, color = Fs.Ink)
+                                Text("su 10", fontFamily = Bricolage, fontSize = 12.sp, color = Fs.Muted)
                             }
-                        } else {
-                            androidx.compose.material3.Button(onClick = open) { Text("Aggiungi ai visti") }
                         }
+                    } else {
+                        androidx.compose.material3.Button(
+                            onClick = open,
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Fs.Accent, contentColor = androidx.compose.ui.graphics.Color.White),
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                        ) { Text("Aggiungi ai visti", fontWeight = FontWeight.Bold) }
                     }
                 }
                 val inWatchlist = vm.statusOf(d.id, type) == Status.WATCHLIST

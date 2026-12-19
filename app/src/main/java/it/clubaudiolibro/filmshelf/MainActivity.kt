@@ -78,5 +78,6 @@ private fun App() {
             TeamScreen(nav, id = entry.arguments?.getString("id") ?: "")
         }
         composable("about") { AboutScreen(nav) }
+        composable("add") { AddScreen(vm, nav) }
     }
 }

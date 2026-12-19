@@ -16,7 +16,7 @@
     </plurals>
     <string name="import_failed">Impossibile leggere il file</string>
     <string name="sort_by">Ordine: %1$s</string>
-    <string name="sort_date">Data di aggiunta</string>
+    <string name="sort_date">Data</string>
     <string name="sort_rating">Il mio voto</string>
     <string name="sort_year">Anno</string>
     <string name="sort_asc">Crescente</string>
