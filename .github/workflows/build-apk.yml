@@ -35,7 +35,12 @@ jobs:
             echo "Missing secrets SIGNING_KEYSTORE or SIGNING_PASSWORD. Add them in Settings > Secrets and variables > Actions." >&2
             exit 1
           fi
-          echo "$SIGNING_KEYSTORE" | base64 -d > "$RUNNER_TEMP/filmshelf.p12"
+          # spaces or line breaks picked up while pasting the secret are dropped
+          printf '%s' "$SIGNING_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/filmshelf.p12" || true
+          if [ "$(head -c1 "$RUNNER_TEMP/filmshelf.p12" | od -An -tx1 | tr -d ' ')" != "30" ]; then
+            echo "SIGNING_KEYSTORE does not hold a valid key: paste it again, the whole long line from the key file." >&2
+            exit 1
+          fi
 
       - name: Build signed APK
         env:
