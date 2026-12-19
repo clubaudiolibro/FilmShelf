@@ -48,10 +48,10 @@ data class SeenItem(
 fun formatRating(half: Int): String =
     if (half % 2 == 0) (half / 2).toString() else "${half / 2}.5"
 
-/** "2026-12-14..." -> "14•12•2026", the way FilmShelf shows dates. */
+/** "2026-12-14..." -> "14-12-2026", the way FilmShelf shows dates. */
 fun displayDate(iso: String): String {
     val d = iso.take(10).split('-')
-    return if (d.size == 3) "${d[2]}•${d[1]}•${d[0]}" else iso
+    return if (d.size == 3) "${d[2]}-${d[1]}-${d[0]}" else iso
 }
 
 /**

@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,6 +80,9 @@ fun TicketCard(
         Row(
             Modifier
                 .fillMaxWidth()
+                // as tall as its text needs, never less than a poster: the
+                // poster and the perforation then stretch to the full height
+                .height(IntrinsicSize.Min)
                 .heightIn(min = 111.dp)
                 .clip(TicketShape)
                 .background(Fs.Card)
@@ -88,7 +92,7 @@ fun TicketCard(
                 posterUrl,
                 Modifier
                     .width(74.dp)
-                    .height(111.dp),
+                    .fillMaxHeight(),
                 width = 185,
                 corner = 0.dp,
             )
@@ -96,8 +100,9 @@ fun TicketCard(
             Column(
                 Modifier
                     .weight(1f)
+                    .align(Alignment.CenterVertically)
                     .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     title,

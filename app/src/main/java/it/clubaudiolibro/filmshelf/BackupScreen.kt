@@ -72,17 +72,21 @@ fun BackupScreen(nav: NavController) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    suspend fun finish(ok: Boolean) {
+    fun finish(problem: String?) {
         busy = false
         enabled = drive.enabled
         last = drive.lastBackupMillis
-        message = if (ok) "Backup fatto su Google Drive" else "Backup non riuscito: riprova tra poco"
+        message = problem?.let { "Backup non riuscito. $it" } ?: "Backup fatto su Google Drive"
     }
 
     suspend fun connect(authorization: DriveAuthorization) {
         when (authorization) {
             is DriveAuthorization.Granted -> finish(drive.connect(authorization.token))
-            else -> {
+            is DriveAuthorization.Failed -> {
+                busy = false
+                message = "Collegamento a Google Drive non riuscito. ${authorization.reason}"
+            }
+            is DriveAuthorization.NeedsConsent -> {
                 busy = false
                 message = "Collegamento a Google Drive non riuscito"
             }

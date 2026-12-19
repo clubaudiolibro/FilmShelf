@@ -69,7 +69,7 @@ private const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
 sealed interface DriveAuthorization {
     data class Granted(val token: String) : DriveAuthorization
     data class NeedsConsent(val intent: PendingIntent) : DriveAuthorization
-    data object Failed : DriveAuthorization
+    data class Failed(val reason: String) : DriveAuthorization
 }
 
 /**
@@ -93,19 +93,19 @@ class DriveBackup(context: Context) {
             authorizationClient.authorize(request).await().toAuthorization()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            DriveAuthorization.Failed
+        } catch (e: Exception) {
+            DriveAuthorization.Failed(describe(e))
         }
 
     fun consentResult(data: Intent?): DriveAuthorization =
         try {
             authorizationClient.getAuthorizationResultFromIntent(data).toAuthorization()
-        } catch (_: Exception) {
-            DriveAuthorization.Failed
+        } catch (e: Exception) {
+            DriveAuthorization.Failed(describe(e))
         }
 
-    /** Turns the weekly backup on and makes the first copy straight away. */
-    suspend fun connect(token: String): Boolean {
+    /** Turns the weekly backup on and makes the first copy straight away; null when it worked. */
+    suspend fun connect(token: String): String? {
         prefs.edit().putBoolean("enabled", true).apply()
         schedule(app)
         return backUp(token)
@@ -115,10 +115,13 @@ class DriveBackup(context: Context) {
         prefs.edit().putBoolean("enabled", false).remove("folder").apply()
     }
 
-    suspend fun backUpNow(): Boolean {
-        val token = (authorize() as? DriveAuthorization.Granted)?.token ?: return false
-        return backUp(token)
-    }
+    /** null when the copy is on Drive, otherwise what went wrong. */
+    suspend fun backUpNow(): String? =
+        when (val a = authorize()) {
+            is DriveAuthorization.Granted -> backUp(a.token)
+            is DriveAuthorization.Failed -> a.reason
+            is DriveAuthorization.NeedsConsent -> "Google chiede di nuovo il permesso: spegni e riaccendi l'interruttore"
+        }
 
     /** What the weekly job runs: nothing unless a week has passed and Wi-Fi is on. */
     suspend fun backUpIfDue() {
@@ -128,26 +131,24 @@ class DriveBackup(context: Context) {
         backUp(token)
     }
 
-    private suspend fun backUp(token: String): Boolean = mutex.withLock {
+    private suspend fun backUp(token: String): String? = mutex.withLock {
         val file = SeenStore(app).file
-        if (!file.exists()) return@withLock false
-        val ok = try {
+        if (!file.exists()) return@withLock "Non c'è ancora nessun film da salvare"
+        val problem = try {
             upload(token, file.readBytes())
-        } catch (_: IOException) {
-            false
         } catch (_: UnauthorizedException) {
             // a token Google no longer takes: the next try asks for a fresh one
             clearToken(token)
-            false
-        } catch (_: Exception) {
-            false
+            "Google ha rifiutato l'accesso: riprova"
+        } catch (e: Exception) {
+            "Connessione a Drive non riuscita (${e.javaClass.simpleName})"
         }
-        if (ok) prefs.edit().putLong("last", System.currentTimeMillis()).apply()
-        ok
+        if (problem == null) prefs.edit().putLong("last", System.currentTimeMillis()).apply()
+        problem
     }
 
-    private suspend fun upload(token: String, bytes: ByteArray): Boolean {
-        val folder = folderId(token) ?: return false
+    private suspend fun upload(token: String, bytes: ByteArray): String? {
+        val folder = folderId(token) ?: return lastProblem ?: "Cartella su Drive non creata"
         val metadata = json.encodeToString(
             DriveFileMetadata.serializer(),
             DriveFileMetadata(
@@ -161,12 +162,21 @@ class DriveBackup(context: Context) {
             .addPart(metadata.toRequestBody(jsonType))
             .addPart(bytes.toRequestBody("text/csv".toMediaType()))
             .build()
-        val uploaded = call(
+        val problem = call(
             token,
             Request.Builder().url("$UPLOAD_URL?uploadType=multipart").post(body).build(),
-        ) { it.isSuccessful }
-        if (uploaded) deleteOldBackups(token, folder)
-        return uploaded
+        ) { if (it.isSuccessful) null else driveError(it) }
+        if (problem == null) deleteOldBackups(token, folder)
+        return problem
+    }
+
+    private var lastProblem: String? = null
+
+    /** Drive's own words for a refusal, e.g. an API not switched on in the project. */
+    private fun driveError(response: Response): String {
+        val text = runCatching { response.body?.string().orEmpty() }.getOrDefault("")
+        val message = Regex("\"message\"\\s*:\\s*\"([^\"]+)\"").find(text)?.groupValues?.get(1)
+        return "Drive ha risposto ${response.code}" + (message?.let { ": $it" } ?: "")
     }
 
     private suspend fun folderId(token: String): String? {
@@ -184,7 +194,8 @@ class DriveBackup(context: Context) {
                 )
                 .build(),
         ) {
-            if (it.isSuccessful) json.decodeFromString(DriveFile.serializer(), it.body!!.string()).id else null
+            if (it.isSuccessful) json.decodeFromString(DriveFile.serializer(), it.body!!.string()).id
+            else { lastProblem = driveError(it); null }
         } ?: return null
         prefs.edit().putString("folder", created).apply()
         return created
@@ -271,7 +282,19 @@ private fun AuthorizationResult.toAuthorization(): DriveAuthorization {
     return when {
         hasResolution() && consent != null -> DriveAuthorization.NeedsConsent(consent)
         token != null -> DriveAuthorization.Granted(token)
-        else -> DriveAuthorization.Failed
+        else -> DriveAuthorization.Failed("Google non ha dato il permesso")
+    }
+}
+
+/** Google's error codes in words; 10 means the app is not registered as Google expects. */
+private fun describe(e: Exception): String {
+    val api = e as? com.google.android.gms.common.api.ApiException
+    return when (api?.statusCode) {
+        10 -> "Google non riconosce l'app (errore 10): controlla nome pacchetto e SHA-1 nel client OAuth Android"
+        16 -> "Collegamento annullato"
+        7 -> "Nessuna connessione a internet"
+        null -> "Errore: ${e.javaClass.simpleName}${e.message?.let { " – $it" } ?: ""}"
+        else -> "Errore Google ${api?.statusCode}${api?.message?.let { " – $it" } ?: ""}"
     }
 }
 
