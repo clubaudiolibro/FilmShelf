@@ -77,7 +77,10 @@ class SeenStore(private val context: Context) {
     }
 
     /** Parses the FilmShelf layout and Seenema's older ones; rows it can't understand are skipped. */
-    fun parseItems(text: String): List<SeenItem> {
+    fun parseItems(input: String): List<SeenItem> {
+        val text = input.removePrefix("\uFEFF")
+        val firstLine = text.substringBefore('\n')
+        if ("tmdb_id" in firstLine && "titolo_it" in firstLine) return parseWebExport(text)
         val rows = parseCsv(text)
         val header = rows.firstOrNull().orEmpty().map { it.trim().lowercase() }
         if ("original_title" in header) {
@@ -111,6 +114,44 @@ class SeenStore(private val context: Context) {
                 if (row[5] == Status.WATCHLIST) Status.WATCHLIST else Status.SEEN,
                 (row[6].toIntOrNull() ?: 0) * 4, // five stars become ten out of ten
                 row[7], row[8],
+            )
+        }
+    }
+
+    /**
+     * The export of FilmShelf web (the toolkit version): semicolons, Italian
+     * column names, "7,5" ratings and "Cinema | Casa" lists.
+     */
+    private fun parseWebExport(text: String): List<SeenItem> {
+        val rows = parseCsv(text, ';')
+        val header = rows.firstOrNull().orEmpty().map { it.trim().lowercase() }
+        val col = header.withIndex().associate { (i, name) -> name to i }
+        fun List<String>.at(name: String) = col[name]?.let { getOrNull(it) }?.trim().orEmpty()
+        return rows.drop(1).mapNotNull { row ->
+            val id = row.at("tmdb_id")
+            if (id.isBlank()) return@mapNotNull null
+            val watchlist = row.at("stato") == "watchlist"
+            val seenOn = row.at("data_visione").take(10)
+            val created = row.at("creato_il").take(19)
+            SeenItem(
+                id = id,
+                mediaType = "movie",
+                title = row.at("titolo_it").ifBlank { row.at("titolo_originale") },
+                year = row.at("anno"),
+                posterUrl = row.at("poster_path").takeIf { it.startsWith("/") }
+                    ?.let { "https://image.tmdb.org/t/p/original$it" }.orEmpty(),
+                status = if (watchlist) Status.WATCHLIST else Status.SEEN,
+                rating = if (watchlist) 0 else parseRating(row.at("voto")),
+                note = row.at("note"),
+                addedAt = when {
+                    !watchlist && seenOn.length == 10 -> "${seenOn}T12:00:00"
+                    created.length >= 10 -> created
+                    else -> java.time.LocalDateTime.now().withNano(0).toString()
+                },
+                originalTitle = row.at("titolo_originale"),
+                tags = splitList(row.at("luoghi")),
+                runtime = row.at("durata_min").toIntOrNull() ?: 0,
+                genres = splitList(row.at("generi")),
             )
         }
     }
@@ -152,7 +193,7 @@ class SeenStore(private val context: Context) {
             "\"" + value.replace("\"", "\"\"") + "\""
         else value
 
-    private fun parseCsv(text: String): List<List<String>> {
+    private fun parseCsv(text: String, separator: Char = ','): List<List<String>> {
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
         val field = StringBuilder()
@@ -168,7 +209,7 @@ class SeenStore(private val context: Context) {
                 }
             } else when (c) {
                 '"' -> inQuotes = true
-                ',' -> { row.add(field.toString()); field.setLength(0) }
+                separator -> { row.add(field.toString()); field.setLength(0) }
                 '\r' -> {}
                 '\n' -> { row.add(field.toString()); field.setLength(0); rows.add(row); row = mutableListOf() }
                 else -> field.append(c)
