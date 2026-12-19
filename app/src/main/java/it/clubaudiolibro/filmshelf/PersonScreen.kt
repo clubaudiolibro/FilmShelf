@@ -227,9 +227,7 @@ private fun PersonContent(vm: AppViewModel, nav: NavController, p: GqlPerson, mo
                     vm.toggleWatchlist(t.id, type, t.displayTitle, t.yearText, t.primaryImage?.url)
                 },
             ) {
-                StarRating(rating) {
-                    vm.rate(t.id, type, t.displayTitle, t.yearText, t.primaryImage?.url, it)
-                }
+                RateButton(vm, t.id, t.displayTitle, null, t.yearText, t.primaryImage?.url)
             }
         }
     }

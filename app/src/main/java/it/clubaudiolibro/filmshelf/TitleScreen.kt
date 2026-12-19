@@ -245,55 +245,40 @@ private fun TitleContent(
                     Text(overview, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(12.dp))
                 }
-                val myRating = vm.ratingOf(d.id, type)
-                Box(Modifier.align(Alignment.CenterHorizontally)) {
-                    StarRating(myRating, starSize = 38.dp) {
-                        vm.rate(
-                            d.id, type, d.displayTitle, d.yearText, d.primaryImage?.url, it,
-                        )
-                    }
-                }
-                Text(
-                    stringResource(if (myRating > 0) R.string.rate_caption_rated else R.string.rate_caption_unrated),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-                if (myRating > 0) {
-                    val item = vm.itemOf(d.id, type)
-                    var showEdit by remember { mutableStateOf(false) }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                RateButton(
+                    vm, d.id, d.displayTitle, d.originalTitle, d.yearText, d.primaryImage?.url,
+                ) { rating, open ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            stringResource(R.string.seen_on, item?.addedAt?.take(10).orEmpty()) +
-                                (item?.note?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        IconButton(onClick = { showEdit = true }) {
-                            Icon(
-                                Icons.Default.Edit,
-                                contentDescription = stringResource(R.string.edit),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                        if (rating > 0) {
+                            val item = vm.itemOf(d.id, type)
+                            Text(
+                                formatRating(rating) + " / 10",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary,
                             )
+                            Text(
+                                listOfNotNull(
+                                    item?.addedAt?.let { displayDate(it) },
+                                    item?.tags?.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                                ).joinToString("  •  "),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            item?.note?.takeIf { it.isNotBlank() }?.let {
+                                Spacer(Modifier.height(4.dp))
+                                Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                            }
+                            TextButton(onClick = open) {
+                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.edit))
+                            }
+                        } else {
+                            androidx.compose.material3.Button(onClick = open) { Text("Aggiungi ai visti") }
                         }
-                    }
-                    if (showEdit && item != null) {
-                        EditSeenDialog(
-                            item = item,
-                            onSave = { note, date ->
-                                vm.updateDetails(d.id, type, note, date)
-                                showEdit = false
-                            },
-                            onDismiss = { showEdit = false }
-                        )
                     }
                 }
                 val inWatchlist = vm.statusOf(d.id, type) == Status.WATCHLIST
@@ -359,43 +344,6 @@ private fun TitleContent(
         }
         item { Spacer(Modifier.height(24.dp)) }
     }
-}
-
-@Composable
-private fun EditSeenDialog(item: SeenItem, onSave: (String, String) -> Unit, onDismiss: () -> Unit) {
-    var note by rememberSaveable { mutableStateOf(item.note) }
-    var date by rememberSaveable { mutableStateOf(item.addedAt.take(10)) }
-    val dateValid = runCatching { java.time.LocalDate.parse(date.trim()) }.isSuccess
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.edit_dialog_title)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = date,
-                    onValueChange = { date = it },
-                    label = { Text(stringResource(R.string.date_label)) },
-                    singleLine = true,
-                    isError = !dateValid
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.note_label)) },
-                    minLines = 2
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(note, date) }, enabled = dateValid) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
-    )
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)

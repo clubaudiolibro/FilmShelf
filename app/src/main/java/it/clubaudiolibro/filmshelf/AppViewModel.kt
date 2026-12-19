@@ -48,6 +48,9 @@ object SortMode {
     const val YEAR = "year"
 }
 
+/** The tags FilmShelf starts with; the user adds more with "+". */
+val DEFAULT_TAGS = listOf("Cinema", "The Space Pass", "Casa")
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SeenStore(app)
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -75,16 +78,77 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var showImdbScore by mutableStateOf(true)
         private set
+    /** Seen films shown as a poster grid rather than a list. */
+    var gridView by mutableStateOf(false)
+        private set
+    /** Tags picked in the Seen tab; a film shows when it has any of them. */
+    var tagFilter by mutableStateOf(setOf<String>())
+        private set
+    private var customTags by mutableStateOf(listOf<String>())
 
     init {
         sortMode = prefs.getString("sort", SortMode.DATE) ?: SortMode.DATE
         sortAsc = prefs.getBoolean("sortAsc", false)
         showImdbScore = prefs.getBoolean("imdbScore", true)
+        gridView = prefs.getBoolean("grid", false)
+        customTags = prefs.getString("tags", null)?.split('|')?.filter { it.isNotBlank() }
+            ?: DEFAULT_TAGS
         viewModelScope.launch(Dispatchers.IO) {
             // FilmShelf keeps films only: rows left from series or episodes are dropped
             val loaded = store.load().filter { it.mediaType == "movie" }.sortedByDescending { it.addedAt }
             withContext(Dispatchers.Main) { seen = loaded }
+            fillDetails()
         }
+    }
+
+    /**
+     * Films added from a list or a search carry only title, year and poster;
+     * runtime, genres and original title arrive from TMDB in the background.
+     */
+    private suspend fun fillDetails() {
+        val missing = seen.filter { it.runtime == 0 && it.genres.isEmpty() }.map { it.id }
+        for (id in missing) {
+            val d = runCatching { Tmdb.title(id) }.getOrNull() ?: continue
+            withContext(Dispatchers.Main) {
+                seen = seen.map {
+                    if (it.id != id) it else it.copy(
+                        runtime = d.runtime?.seconds?.div(60) ?: 0,
+                        genres = d.genres?.genres.orEmpty().map { g -> g.text },
+                        originalTitle = it.originalTitle.ifBlank { d.originalTitle.orEmpty() },
+                        posterUrl = it.posterUrl.ifBlank { d.primaryImage?.url.orEmpty() },
+                    )
+                }
+            }
+        }
+        if (missing.isNotEmpty()) withContext(Dispatchers.Main) { persist() }
+    }
+
+    private fun fillDetailsSoon() {
+        viewModelScope.launch(Dispatchers.IO) { fillDetails() }
+    }
+
+    fun toggleGrid() {
+        gridView = !gridView
+        prefs.edit().putBoolean("grid", gridView).apply()
+    }
+
+    /** Every tag on offer: the user's own list, plus any found on a film. */
+    val allTags: List<String>
+        get() = (customTags + seen.flatMap { it.tags }).distinct()
+
+    fun addTag(name: String) {
+        val tag = name.trim()
+        if (tag.isBlank() || allTags.any { it.equals(tag, ignoreCase = true) }) return
+        customTags = customTags + tag
+        prefs.edit().putString("tags", customTags.joinToString("|")).apply()
+    }
+
+    fun toggleTagFilter(tag: String) {
+        tagFilter = if (tag in tagFilter) tagFilter - tag else tagFilter + tag
+    }
+
+    fun clearTagFilter() {
+        tagFilter = emptySet()
     }
 
     fun setSort(mode: String) {
@@ -113,8 +177,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ?.addedAt
             .orEmpty()
 
-    /** What one tab lists. */
-    fun items(status: String): List<SeenItem> = seen.filter { it.status == status }
+    /** What one tab lists; Seen also honours the tag filter. */
+    fun items(status: String): List<SeenItem> = seen.filter {
+        it.status == status &&
+            (status != Status.SEEN || tagFilter.isEmpty() || it.tags.any { t -> t in tagFilter })
+    }
 
     fun sortedItems(status: String): List<SeenItem> {
         val list = items(status)
@@ -185,54 +252,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun statusOf(id: String, type: String): String? = itemOf(id, type)?.status
 
-    fun rate(
-        id: String, type: String, title: String, year: String, posterUrl: String?, rating: Int,
+    /**
+     * Puts a film among the seen ones, or updates it there: rating in half
+     * points, the day it was seen, its tags and a note.
+     */
+    fun saveSeen(
+        id: String, title: String, originalTitle: String?, year: String, posterUrl: String?,
+        rating: Int, date: LocalDate, tags: List<String>, note: String,
     ) {
-        val existing = itemOf(id, type)
+        val existing = itemOf(id, "movie")
         val before = seen
-        // an older banner still on screen would restore a list from before
-        // this change, so it goes as soon as anything else happens
         snackbarHostState.currentSnackbarData?.dismiss()
-        seen = when {
-            existing == null -> {
-                val old = removed[key(id, type)]
-                listOf(
-                    SeenItem(
-                        id, type, title, year, posterUrl.orEmpty(), Status.SEEN, rating,
-                        note = old?.note ?: "",
-                        addedAt = old?.addedAt ?: now(),
-                    )
-                ) + seen
-            }
-            existing.status == Status.SEEN && existing.rating == rating -> {
-                removed[key(id, type)] = existing
-                seen - existing
-            }
-            else -> {
-                // Coming in from Watch later, the stored date stops meaning "added"
-                // and starts meaning "watched", so it moves to today. A title that
-                // was already seen keeps its date: re-rating is not re-watching.
-                val watchedAt = when (existing.status) {
-                    Status.SEEN -> existing.addedAt
-                    else -> removed[key(id, type)]?.addedAt ?: now()
-                }
-                seen.map {
-                    if (it.id == id && it.mediaType == type)
-                        it.copy(
-                            rating = rating,
-                            status = Status.SEEN,
-                            addedAt = watchedAt,
-                        )
-                    else it
-                }
-            }
-        }
-        when {
-            existing == null -> {} // plain add, nothing to undo
-            existing.status == Status.SEEN && existing.rating == rating ->
-                showUndo(R.string.undo_removed_seen, before)
-            existing.status == Status.WATCHLIST -> showUndo(R.string.undo_moved_seen, before)
-        }
+        val updated = (existing ?: SeenItem(id, "movie", title, year, posterUrl.orEmpty(), Status.SEEN, 0, "", ""))
+            .copy(
+                status = Status.SEEN,
+                rating = rating.coerceIn(1, 20),
+                addedAt = "${date}T12:00:00",
+                tags = tags,
+                note = note.trim(),
+                originalTitle = existing?.originalTitle?.ifBlank { null } ?: originalTitle.orEmpty(),
+                posterUrl = posterUrl?.ifBlank { null } ?: existing?.posterUrl.orEmpty(),
+            )
+        removed.remove(key(id, "movie"))
+        seen = if (existing == null) listOf(updated) + seen
+        else seen.map { if (it.id == id && it.mediaType == "movie") updated else it }
+        if (existing?.status == Status.WATCHLIST) showUndo(R.string.undo_moved_seen, before)
+        persist()
+        if (updated.runtime == 0) fillDetailsSoon()
+    }
+
+    /** Takes a film out of the seen ones, with an undo banner. */
+    fun removeSeen(id: String) {
+        val existing = itemOf(id, "movie") ?: return
+        val before = seen
+        removed[key(id, "movie")] = existing
+        seen = seen - existing
+        showUndo(R.string.undo_removed_seen, before)
         persist()
     }
 
@@ -262,6 +317,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> showUndo(R.string.undo_moved_watchlist, before)
         }
         persist()
+        if (existing == null) fillDetailsSoon()
     }
 
     /** Banner saying what just happened, with a cancel action restoring the previous state. */
@@ -293,22 +349,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun updateDetails(id: String, type: String, note: String, date: String) {
-        val validDate = runCatching { LocalDate.parse(date.trim()) }.getOrNull()
-        // forget the date this title used to carry, or rating it again would
-        // bring that one back over the one just entered
-        if (validDate != null) removed.remove(key(id, type))
-        seen = seen.map {
-            if (it.id == id && it.mediaType == type) {
-                it.copy(
-                    note = note.trim(),
-                    addedAt = validDate?.let { d -> "${d}T12:00:00" } ?: it.addedAt,
-                )
-            } else it
-        }
-        persist()
-    }
-
     fun importCsv(uri: Uri) {
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
@@ -329,6 +369,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     seen = (current + fresh).sortedByDescending { it.addedAt }
                     persist()
+                    fillDetailsSoon()
                     Toast.makeText(
                         app,
                         app.resources.getQuantityString(

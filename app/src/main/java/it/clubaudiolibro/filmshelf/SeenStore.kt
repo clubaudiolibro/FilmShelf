@@ -35,15 +35,23 @@ data class SeenItem(
     val year: String,
     val posterUrl: String,
     val status: String, // Status.SEEN or Status.WATCHLIST
-    val rating: Int, // 1..5 stars, 0 if unrated / watchlist
+    val rating: Int, // in half points: 1..20 is 0.5..10, 0 if unrated / watchlist
     val note: String,
-    val addedAt: String, // ISO-8601 local date-time, sorts lexicographically
-    // empty for films and series; for an episode, the series it belongs to
-    // plus its place in the run, e.g. "tt0903747:S1E1"
-    val partOf: String = "",
-) {
-    /** The series an episode belongs to; empty on a film or a series row. */
-    val seriesId: String get() = partOf.substringBefore(':', "")
+    val addedAt: String, // ISO-8601 local date-time: when seen, or when put in Watch later
+    val originalTitle: String = "",
+    val tags: List<String> = emptyList(),
+    val runtime: Int = 0, // minutes, 0 if not known yet
+    val genres: List<String> = emptyList(),
+)
+
+/** A rating in half points as people read it: 17 -> "8.5", 16 -> "8". */
+fun formatRating(half: Int): String =
+    if (half % 2 == 0) (half / 2).toString() else "${half / 2}.5"
+
+/** "2026-12-14..." -> "14•12•2026", the way FilmShelf shows dates. */
+fun displayDate(iso: String): String {
+    val d = iso.take(10).split('-')
+    return if (d.size == 3) "${d[2]}•${d[1]}•${d[0]}" else iso
 }
 
 /**
@@ -68,43 +76,69 @@ class SeenStore(private val context: Context) {
         }
     }
 
-    /** Parses current and older CSV layouts; rows it can't understand are skipped. */
-    fun parseItems(text: String): List<SeenItem> =
-        parseCsv(text).drop(1).mapNotNull { row ->
-            when {
-                // id,type,title,year,poster_url,status,rating,note,added_at,part_of,tracked
-                row.size >= 9 && row[0].isNotBlank() -> SeenItem(
-                    row[0], row[1], row[2], row[3], row[4],
-                    if (row[5] == Status.WATCHLIST) Status.WATCHLIST else Status.SEEN,
-                    row[6].toIntOrNull() ?: 0, row[7], row[8],
-                    partOf = row.getOrElse(9) { "" },
+    /** Parses the FilmShelf layout and Seenema's older ones; rows it can't understand are skipped. */
+    fun parseItems(text: String): List<SeenItem> {
+        val rows = parseCsv(text)
+        val header = rows.firstOrNull().orEmpty().map { it.trim().lowercase() }
+        if ("original_title" in header) {
+            val col = header.withIndex().associate { (i, name) -> name to i }
+            fun List<String>.at(name: String) = col[name]?.let { getOrNull(it) }.orEmpty()
+            return rows.drop(1).mapNotNull { row ->
+                val id = row.at("id")
+                if (id.isBlank()) return@mapNotNull null
+                SeenItem(
+                    id = id,
+                    mediaType = row.at("type").ifBlank { "movie" },
+                    title = row.at("title"),
+                    year = row.at("year"),
+                    posterUrl = row.at("poster_url"),
+                    status = if (row.at("status") == Status.WATCHLIST) Status.WATCHLIST else Status.SEEN,
+                    rating = parseRating(row.at("rating")),
+                    note = row.at("note"),
+                    addedAt = row.at("date").ifBlank { row.at("added_at") },
+                    originalTitle = row.at("original_title"),
+                    tags = splitList(row.at("tags")),
+                    runtime = row.at("runtime").toIntOrNull() ?: 0,
+                    genres = splitList(row.at("genres")),
                 )
-                // id,type,title,year,poster_url,rating,added_at
-                row.size == 7 && row[0].isNotBlank() -> SeenItem(
-                    row[0], row[1], row[2], row[3], row[4],
-                    Status.SEEN, row[5].toIntOrNull() ?: 0, "", row[6],
-                )
-                // id,type,title,year,poster_url,added_at
-                row.size == 6 && row[0].isNotBlank() -> SeenItem(
-                    row[0], row[1], row[2], row[3], row[4], Status.SEEN, 0, "", row[5],
-                )
-                else -> null
             }
         }
+        // Seenema: id,type,title,year,poster_url,status,rating(1-5 stars),note,added_at,...
+        return rows.drop(1).mapNotNull { row ->
+            if (row.size < 9 || row[0].isBlank()) return@mapNotNull null
+            SeenItem(
+                row[0], row[1], row[2], row[3], row[4],
+                if (row[5] == Status.WATCHLIST) Status.WATCHLIST else Status.SEEN,
+                (row[6].toIntOrNull() ?: 0) * 4, // five stars become ten out of ten
+                row[7], row[8],
+            )
+        }
+    }
+
+    /** "8.5" or "8,5" -> 17 half points; anything else is unrated. */
+    private fun parseRating(value: String): Int {
+        val v = value.trim().replace(',', '.').toDoubleOrNull() ?: return 0
+        return (v * 2).toInt().coerceIn(0, 20)
+    }
+
+    private fun splitList(value: String): List<String> =
+        value.split('|').map { it.trim() }.filter { it.isNotEmpty() }
 
     @Synchronized
     fun save(items: List<SeenItem>) {
         try {
-            val sb = StringBuilder("id,type,title,year,poster_url,status,rating,note,added_at,part_of,tracked\r\n")
+            val sb = StringBuilder(
+                "id,type,title,original_title,year,poster_url,status,rating,note,date,tags,runtime,genres\r\n"
+            )
             for (item in items) {
                 sb.append(
                     listOf(
-                        item.id, item.mediaType, item.title, item.year, item.posterUrl,
-                        item.status,
-                        // empty (not "0") when unrated, so exported data can't be
-                        // read as a zero-out-of-five rating
-                        if (item.rating > 0) item.rating.toString() else "",
-                        item.note, item.addedAt, item.partOf, "",
+                        item.id, item.mediaType, item.title, item.originalTitle, item.year,
+                        item.posterUrl, item.status,
+                        if (item.rating > 0) formatRating(item.rating) else "",
+                        item.note, item.addedAt, item.tags.joinToString("|"),
+                        if (item.runtime > 0) item.runtime.toString() else "",
+                        item.genres.joinToString("|"),
                     ).joinToString(",") { esc(it) }
                 ).append("\r\n")
             }

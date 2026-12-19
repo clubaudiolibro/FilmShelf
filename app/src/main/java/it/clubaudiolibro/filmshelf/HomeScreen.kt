@@ -20,6 +20,20 @@
 
 package it.clubaudiolibro.filmshelf
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -113,6 +127,12 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                         },
                         label = { Text(stringResource(R.string.tab_watchlist, watchItems.size)) }
                     )
+                    NavigationBarItem(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                        label = { Text("Statistiche") }
+                    )
                 }
             }
         }
@@ -178,10 +198,22 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                 SearchResults(vm, nav)
             }
 
+            if (tab == 2) {
+                StatsContent(vm)
+            } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(start = 12.dp, end = 4.dp)
             ) {
+                if (tab == 0) {
+                    IconButton(onClick = { vm.toggleGrid() }) {
+                        Icon(
+                            if (vm.gridView) Icons.AutoMirrored.Filled.List else Icons.Default.Menu,
+                            contentDescription = if (vm.gridView) "Vista a lista" else "Vista a griglia",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
                 Spacer(Modifier.weight(1f))
                 Box {
                     TextButton(onClick = { sortMenuOpen = true }) {
@@ -214,14 +246,29 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                 }
             }
 
+            if (tab == 0 && vm.allTags.isNotEmpty()) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                ) {
+                    items(vm.allTags) { tag ->
+                        FilterChip(
+                            selected = tag in vm.tagFilter,
+                            onClick = { vm.toggleTagFilter(tag) },
+                            label = { Text(tag) },
+                        )
+                    }
+                }
+            }
             val tabStatus = if (tab == 0) Status.SEEN else Status.WATCHLIST
-            val list = remember(vm.seen, tabStatus, vm.sortMode, vm.sortAsc) {
+            val list = remember(vm.seen, tabStatus, vm.sortMode, vm.sortAsc, vm.tagFilter) {
                 vm.sortedItems(tabStatus)
             }
             // the date of every card in one pass; each one scans the library
             val dates = remember(list) {
                 list.associate {
-                    "${it.mediaType}-${it.id}" to vm.cardDate(it.id, it.mediaType, tabStatus).take(10)
+                    "${it.mediaType}-${it.id}" to vm.cardDate(it.id, it.mediaType, tabStatus).ifBlank { null }
+                        ?.let { d -> displayDate(d) }.orEmpty()
                 }
             }
             if (list.isEmpty()) {
@@ -232,6 +279,8 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            } else if (tab == 0 && vm.gridView) {
+                PosterGrid(vm, nav, list)
             } else {
                 val listState = rememberLazyListState()
                 Box(Modifier.fillMaxSize()) {
@@ -249,22 +298,64 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                                 vm.toggleWatchlist(item.id, item.mediaType, item.title, item.year, item.posterUrl)
                             },
                         ) {
-                            StarRating(item.rating) {
-                                vm.rate(item.id, item.mediaType, item.title, item.year, item.posterUrl, it)
-                            }
+                            RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl)
                         }
                     }
                 }
                 FastScroller(listState) { i ->
                     list.getOrNull(i)?.let { item ->
                         when (vm.sortMode) {
-                            SortMode.RATING -> "★ ${item.rating}"
+                            SortMode.RATING -> if (item.rating > 0) formatRating(item.rating) else "—"
                             SortMode.YEAR -> item.year.ifBlank { "—" }
                             else -> dates["${item.mediaType}-${item.id}"].orEmpty()
                         }
                     }
                 }
                 }
+            }
+            }
+        }
+    }
+}
+
+/** Seen films as posters, three per row, each with its rating on top. */
+@Composable
+private fun PosterGrid(vm: AppViewModel, nav: NavController, list: List<SeenItem>) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        contentPadding = PaddingValues(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        gridItems(list, key = { it.id }) { item ->
+            Column(Modifier.clickable { nav.navigate("title/${item.mediaType}/${item.id}") }) {
+                Box {
+                    Poster(
+                        item.posterUrl.ifBlank { null },
+                        Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                        width = 342,
+                    )
+                    if (item.rating > 0) {
+                        Text(
+                            formatRating(item.rating),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
     }
@@ -294,15 +385,13 @@ private fun SearchResults(vm: AppViewModel, nav: NavController) {
                     title = r.l,
                     subtitle = listOfNotNull(r.year.ifBlank { null }, r.s).joinToString(" • "),
                     posterUrl = r.i?.imageUrl,
-                    date = vm.cardDate(r.id, r.mediaType).take(10),
+                    date = vm.cardDate(r.id, r.mediaType).ifBlank { null }?.let { displayDate(it) }.orEmpty(),
                     onClick = { nav.navigate("title/${r.mediaType}/${r.id}") },
                     seen = rating > 0,
                     watchLater = vm.statusOf(r.id, r.mediaType) == Status.WATCHLIST,
                     onWatchLater = { vm.toggleWatchlist(r.id, r.mediaType, r.l, r.year, r.i?.imageUrl) },
                 ) {
-                    StarRating(rating) {
-                        vm.rate(r.id, r.mediaType, r.l, r.year, r.i?.imageUrl, it)
-                    }
+                    RateButton(vm, r.id, r.l, r.s, r.year, r.i?.imageUrl)
                 }
             }
         }
