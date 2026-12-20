@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -74,6 +75,7 @@ fun TicketCard(
     posterUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    recommendedBy: List<String> = emptyList(),
     trailing: @Composable () -> Unit = {},
 ) {
     Box(modifier.fillMaxWidth()) {
@@ -127,6 +129,28 @@ fun TicketCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (recommendedBy.isNotEmpty()) {
+                    // a megaphone, then who suggested the film
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painterResource(R.drawable.ic_megaphone),
+                            contentDescription = "Consigliato da",
+                            tint = Fs.Accent,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            recommendedBy.joinToString(", ") { it.uppercase() },
+                            fontFamily = Bricolage,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            letterSpacing = 0.6.sp,
+                            color = Fs.Accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 5.dp),
+                        )
+                    }
                 }
             }
             Box(Modifier.padding(end = 14.dp).align(Alignment.CenterVertically)) { trailing() }

@@ -233,7 +233,7 @@ private fun SeenTab(vm: AppViewModel, nav: NavController) {
 
 @Composable
 private fun WatchTab(vm: AppViewModel, nav: NavController) {
-    val list = remember(vm.seen, vm.sortMode, vm.sortAsc, vm.peopleFilter) { vm.sortedItems(Status.WATCHLIST) }
+    val list = remember(vm.seen, vm.sortMode, vm.sortAsc) { vm.sortedItems(Status.WATCHLIST) }
     Text(
         if (list.size == 1) "1 film in programma" else "${list.size} film in programma",
         fontFamily = Bricolage,
@@ -241,23 +241,8 @@ private fun WatchTab(vm: AppViewModel, nav: NavController) {
         color = Fs.Muted,
         modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
     )
-    // a filter left on someone no longer on any film stays visible, so it can be switched off
-    val people = (vm.allPeople + vm.peopleFilter).distinct()
-    if (people.isNotEmpty()) {
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 6.dp),
-        ) {
-            items(people) { person ->
-                TagPill(person, selected = person in vm.peopleFilter) { vm.togglePeopleFilter(person) }
-            }
-        }
-    }
     if (list.isEmpty()) {
-        EmptyNote(
-            if (vm.peopleFilter.isNotEmpty()) "Nessun film consigliato da queste persone"
-            else "I film da vedere compariranno qui"
-        )
+        EmptyNote("I film da vedere compariranno qui")
         return
     }
     TicketList(list, vm) { item ->
@@ -265,8 +250,8 @@ private fun WatchTab(vm: AppViewModel, nav: NavController) {
             title = item.title,
             meta = listOf(item.year, runtimeText(item.runtime)).filter { it.isNotBlank() }.joinToString(" · "),
             date = "Aggiunto " + displayDate(item.addedAt),
-            tags = item.recommendedBy.takeIf { it.isNotEmpty() }
-                ?.let { listOf("Consigliato da " + it.joinToString(", ")) }.orEmpty(),
+            tags = emptyList(),
+            recommendedBy = item.recommendedBy,
             posterUrl = item.posterUrl.ifBlank { null },
             onClick = { nav.navigate("title/movie/${item.id}") },
         ) {

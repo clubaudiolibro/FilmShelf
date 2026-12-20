@@ -85,9 +85,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var tagFilter by mutableStateOf(setOf<String>())
         private set
     private var customTags by mutableStateOf(listOf<String>())
-    /** People picked in the Watch later tab; a film shows when any of them suggested it. */
-    var peopleFilter by mutableStateOf(setOf<String>())
-        private set
     private var customPeople by mutableStateOf(listOf<String>())
 
     init {
@@ -172,10 +169,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         persist()
     }
 
-    fun togglePeopleFilter(person: String) {
-        peopleFilter = if (person in peopleFilter) peopleFilter - person else peopleFilter + person
-    }
-
     fun toggleTagFilter(tag: String) {
         tagFilter = if (tag in tagFilter) tagFilter - tag else tagFilter + tag
     }
@@ -210,11 +203,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ?.addedAt
             .orEmpty()
 
-    /** What one tab lists; Seen honours the tag filter, Watch later the people filter. */
+    /** What one tab lists; Seen also honours the tag filter. */
     fun items(status: String): List<SeenItem> = seen.filter {
         it.status == status &&
-            (status != Status.SEEN || tagFilter.isEmpty() || it.tags.any { t -> t in tagFilter }) &&
-            (status != Status.WATCHLIST || peopleFilter.isEmpty() || it.recommendedBy.any { p -> p in peopleFilter })
+            (status != Status.SEEN || tagFilter.isEmpty() || it.tags.any { t -> t in tagFilter })
     }
 
     fun sortedItems(status: String): List<SeenItem> {
