@@ -42,6 +42,8 @@ data class SeenItem(
     val tags: List<String> = emptyList(),
     val runtime: Int = 0, // minutes, 0 if not known yet
     val genres: List<String> = emptyList(),
+    // who suggested the film: shown and edited only while it is in Watch later
+    val recommendedBy: List<String> = emptyList(),
 )
 
 /** A rating in half points as people read it: 17 -> "8.5", 16 -> "8". */
@@ -103,6 +105,7 @@ class SeenStore(private val context: Context) {
                     tags = splitList(row.at("tags")),
                     runtime = row.at("runtime").toIntOrNull() ?: 0,
                     genres = splitList(row.at("genres")),
+                    recommendedBy = splitList(row.at("recommended_by")),
                 )
             }
         }
@@ -169,7 +172,7 @@ class SeenStore(private val context: Context) {
     fun save(items: List<SeenItem>) {
         try {
             val sb = StringBuilder(
-                "id,type,title,original_title,year,poster_url,status,rating,note,date,tags,runtime,genres\r\n"
+                "id,type,title,original_title,year,poster_url,status,rating,note,date,tags,runtime,genres,recommended_by\r\n"
             )
             for (item in items) {
                 sb.append(
@@ -180,6 +183,7 @@ class SeenStore(private val context: Context) {
                         item.note, item.addedAt, item.tags.joinToString("|"),
                         if (item.runtime > 0) item.runtime.toString() else "",
                         item.genres.joinToString("|"),
+                        item.recommendedBy.joinToString("|"),
                     ).joinToString(",") { esc(it) }
                 ).append("\r\n")
             }

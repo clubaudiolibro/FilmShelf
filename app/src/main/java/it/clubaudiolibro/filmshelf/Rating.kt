@@ -283,6 +283,48 @@ fun SeenDialog(
     }
 }
 
+/**
+ * "Consigliato da" for a film in Watch later: everyone the user has named,
+ * to switch on or off, and "+ Persona" to name someone new.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RecommendedByEditor(vm: AppViewModel, id: String, picked: List<String>, modifier: Modifier = Modifier) {
+    var newPerson by rememberSaveable { mutableStateOf<String?>(null) }
+    Column(modifier) {
+        Label("CONSIGLIATO DA")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            vm.allPeople.forEach { person ->
+                TagPill(person, selected = person in picked) {
+                    vm.setRecommendedBy(id, if (person in picked) picked - person else picked + person)
+                }
+            }
+            TagPill("+ Persona", selected = false, dashed = true) { newPerson = "" }
+        }
+        newPerson?.let { value ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { newPerson = it },
+                    label = { Text("Chi te l'ha consigliato") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(6.dp))
+                TextButton(onClick = {
+                    vm.addPerson(value)?.let { name ->
+                        if (name !in picked) vm.setRecommendedBy(id, picked + name)
+                    }
+                    newPerson = null
+                }) { Text("Aggiungi") }
+            }
+        }
+    }
+}
+
 /** A tag to switch on or off; the dashed one adds a new tag. */
 @Composable
 fun TagPill(text: String, selected: Boolean, dashed: Boolean = false, onClick: () -> Unit) {

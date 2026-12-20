@@ -310,6 +310,12 @@ private fun TitleContent(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (inWatchlist) R.string.watchlist_remove else R.string.watchlist_add))
                 }
+                if (inWatchlist) {
+                    RecommendedByEditor(
+                        vm, d.id, vm.itemOf(d.id, type)?.recommendedBy.orEmpty(),
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
                 run {
                     OutlinedButton(
