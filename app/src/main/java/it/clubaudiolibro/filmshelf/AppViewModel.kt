@@ -85,6 +85,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var tagFilter by mutableStateOf(setOf<String>())
         private set
     private var customTags by mutableStateOf(listOf<String>())
+    /** People picked in the Watch later tab; a film shows when any of them suggested it. */
+    var peopleFilter by mutableStateOf(setOf<String>())
+        private set
+    private var customPeople by mutableStateOf(listOf<String>())
 
     init {
         sortMode = prefs.getString("sort", SortMode.DATE) ?: SortMode.DATE
@@ -93,6 +97,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         gridView = prefs.getBoolean("grid", false)
         customTags = prefs.getString("tags", null)?.split('|')?.filter { it.isNotBlank() }
             ?: DEFAULT_TAGS
+        customPeople = prefs.getString("people", null)?.split('|')?.filter { it.isNotBlank() }.orEmpty()
         viewModelScope.launch(Dispatchers.IO) {
             // FilmShelf keeps films only: rows left from series or episodes are dropped
             val loaded = store.load().filter { it.mediaType == "movie" }.sortedByDescending { it.addedAt }
@@ -143,6 +148,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("tags", customTags.joinToString("|")).apply()
     }
 
+    /** Everyone who can suggest a film: the user's own list, plus any found on a film to watch. */
+    val allPeople: List<String>
+        get() = (customPeople + seen.filter { it.status == Status.WATCHLIST }.flatMap { it.recommendedBy })
+            .distinct()
+
+    /** Adds someone to the list and returns the name as stored (an existing one wins over case). */
+    fun addPerson(name: String): String? {
+        val person = name.trim().replace('|', '/')
+        if (person.isBlank()) return null
+        allPeople.firstOrNull { it.equals(person, ignoreCase = true) }?.let { return it }
+        customPeople = customPeople + person
+        prefs.edit().putString("people", customPeople.joinToString("|")).apply()
+        return person
+    }
+
+    /** Sets who suggested a film in Watch later. */
+    fun setRecommendedBy(id: String, people: List<String>) {
+        seen = seen.map {
+            if (it.id == id && it.mediaType == "movie" && it.status == Status.WATCHLIST) it.copy(recommendedBy = people)
+            else it
+        }
+        persist()
+    }
+
+    fun togglePeopleFilter(person: String) {
+        peopleFilter = if (person in peopleFilter) peopleFilter - person else peopleFilter + person
+    }
+
     fun toggleTagFilter(tag: String) {
         tagFilter = if (tag in tagFilter) tagFilter - tag else tagFilter + tag
     }
@@ -177,10 +210,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ?.addedAt
             .orEmpty()
 
-    /** What one tab lists; Seen also honours the tag filter. */
+    /** What one tab lists; Seen honours the tag filter, Watch later the people filter. */
     fun items(status: String): List<SeenItem> = seen.filter {
         it.status == status &&
-            (status != Status.SEEN || tagFilter.isEmpty() || it.tags.any { t -> t in tagFilter })
+            (status != Status.SEEN || tagFilter.isEmpty() || it.tags.any { t -> t in tagFilter }) &&
+            (status != Status.WATCHLIST || peopleFilter.isEmpty() || it.recommendedBy.any { p -> p in peopleFilter })
     }
 
     fun sortedItems(status: String): List<SeenItem> {
