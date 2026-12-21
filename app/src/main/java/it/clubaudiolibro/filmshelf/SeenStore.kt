@@ -22,6 +22,7 @@ package it.clubaudiolibro.filmshelf
 
 import android.content.Context
 import java.io.File
+import java.io.IOException
 
 object Status {
     const val SEEN = "seen"
@@ -69,14 +70,25 @@ class SeenStore(private val context: Context) {
         File(dir, "filmshelf.csv")
     }
 
-    fun load(): List<SeenItem> {
-        if (!file.exists()) return emptyList()
-        return try {
-            parseItems(file.readText())
-        } catch (e: Exception) {
-            emptyList()
-        }
+    /**
+     * The saved list; a missing file is an empty list. Throws when the file is
+     * there but can't be read, so that nobody mistakes it for an empty list and
+     * saves over it. A file that isn't a film list at all is moved aside instead.
+     */
+    fun load(): Loaded = synchronized(LOCK) {
+        if (!file.exists()) return Loaded(emptyList(), null)
+        val text = file.readText()
+        val items = parseItems(text)
+        // every layout has a poster column: without it this is not a film list
+        val damaged = items.isEmpty() && text.isNotBlank() && "poster_" !in text.substringBefore('\n')
+        if (!damaged) return Loaded(items, null)
+        val aside = File(file.parentFile, "filmshelf-illeggibile-${System.currentTimeMillis()}.csv")
+        if (!file.renameTo(aside)) throw IOException("damaged list could not be set aside")
+        Loaded(emptyList(), aside.name)
     }
+
+    /** What [load] found; [setAside] is the new name of a file that made no sense. */
+    class Loaded(val items: List<SeenItem>, val setAside: String?)
 
     /** Parses the FilmShelf layout and Seenema's older ones; rows it can't understand are skipped. */
     fun parseItems(input: String): List<SeenItem> {
@@ -168,8 +180,13 @@ class SeenStore(private val context: Context) {
     private fun splitList(value: String): List<String> =
         value.split('|').map { it.trim() }.filter { it.isNotEmpty() }
 
-    @Synchronized
-    fun save(items: List<SeenItem>) {
+    /**
+     * Writes the whole list beside the current file, then swaps the two: if the
+     * phone dies halfway, the previous list is still there, complete.
+     * False when the list could not be saved.
+     */
+    fun save(items: List<SeenItem>): Boolean = synchronized(LOCK) {
+        val fresh = File(file.parentFile, "${file.name}.tmp")
         try {
             val sb = StringBuilder(
                 "id,type,title,original_title,year,poster_url,status,rating,note,date,tags,runtime,genres,recommended_by\r\n"
@@ -187,9 +204,21 @@ class SeenStore(private val context: Context) {
                     ).joinToString(",") { esc(it) }
                 ).append("\r\n")
             }
-            file.writeText(sb.toString())
+            fresh.outputStream().use {
+                it.write(sb.toString().toByteArray())
+                it.fd.sync() // on the disk for real before it takes the old one's place
+            }
+            if (!fresh.renameTo(file)) throw IOException("rename failed")
+            true
         } catch (_: Exception) {
+            fresh.delete()
+            false
         }
+    }
+
+    private companion object {
+        // shared by every SeenStore, as they all write the same file
+        val LOCK = Any()
     }
 
     private fun esc(value: String): String =

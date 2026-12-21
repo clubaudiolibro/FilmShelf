@@ -70,6 +70,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -134,6 +135,10 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                         }
                     }
                 }
+                vm.listProblem?.let { NoticeCard(it) }
+                // read again each time this screen comes back, e.g. from the backup page
+                val backupNotice = remember { DriveBackup(context).overdueNotice() }
+                backupNotice?.let { NoticeCard(it) { nav.navigate("backup") } }
                 when (tab) {
                     0 -> SeenTab(vm, nav)
                     1 -> WatchTab(vm, nav)
@@ -151,6 +156,26 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
             )
         }
     }
+}
+
+/** Something the user should know, above the list; tappable when there is a page to fix it. */
+@Composable
+private fun NoticeCard(text: String, onClick: (() -> Unit)? = null) {
+    Text(
+        if (onClick != null) "$text Tocca per aprire il backup." else text,
+        fontFamily = Bricolage,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        color = Fs.Accent,
+        modifier = Modifier
+            .padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Fs.Card)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    )
 }
 
 @Composable

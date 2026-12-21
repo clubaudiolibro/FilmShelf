@@ -64,7 +64,8 @@ private val driveScope = Scope("https://www.googleapis.com/auth/drive.file")
 private const val FOLDER_NAME = "FilmShelf backup"
 private const val FOLDER_MIME = "application/vnd.google-apps.folder"
 private const val KEPT_BACKUPS = 3
-private const val WEEK_MILLIS = 7L * 24 * 60 * 60 * 1000
+private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+private const val WEEK_MILLIS = 7 * DAY_MILLIS
 
 sealed interface DriveAuthorization {
     data class Granted(val token: String) : DriveAuthorization
@@ -80,12 +81,28 @@ sealed interface DriveAuthorization {
 class DriveBackup(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("drive", Context.MODE_PRIVATE)
-    private val client = OkHttpClient()
+    private val client by lazy { OkHttpClient() }
     private val json = Json { ignoreUnknownKeys = true }
     private val authorizationClient get() = Identity.getAuthorizationClient(app)
 
     val enabled: Boolean get() = prefs.getBoolean("enabled", false)
     val lastBackupMillis: Long get() = prefs.getLong("last", 0L)
+
+    /**
+     * What to tell the user when the weekly copy is not getting through, or null.
+     * A missed day or two is normal, as the job tries again every day.
+     */
+    fun overdueNotice(): String? {
+        if (!enabled) return null
+        val problem = prefs.getString("problem", null)
+        val last = lastBackupMillis
+        val days = (System.currentTimeMillis() - last) / DAY_MILLIS
+        return when {
+            last == 0L -> problem?.let { "Il backup su Drive non è ancora riuscito. $it." }
+            days < 9 -> null
+            else -> "L'ultimo backup su Drive è di $days giorni fa." + (problem?.let { " $it." } ?: "")
+        }
+    }
 
     suspend fun authorize(): DriveAuthorization =
         try {
@@ -112,7 +129,7 @@ class DriveBackup(context: Context) {
     }
 
     fun disconnect() {
-        prefs.edit().putBoolean("enabled", false).remove("folder").apply()
+        prefs.edit().putBoolean("enabled", false).remove("folder").remove("problem").apply()
     }
 
     /** null when the copy is on Drive, otherwise what went wrong. */
@@ -120,15 +137,22 @@ class DriveBackup(context: Context) {
         when (val a = authorize()) {
             is DriveAuthorization.Granted -> backUp(a.token)
             is DriveAuthorization.Failed -> a.reason
-            is DriveAuthorization.NeedsConsent -> "Google chiede di nuovo il permesso: spegni e riaccendi l'interruttore"
+            is DriveAuthorization.NeedsConsent -> CONSENT_AGAIN
         }
 
     /** What the weekly job runs: nothing unless a week has passed and Wi-Fi is on. */
     suspend fun backUpIfDue() {
         if (!enabled || System.currentTimeMillis() - lastBackupMillis < WEEK_MILLIS || !onWifi()) return
-        // without a token granted before, the consent screen needs the user
-        val token = (authorize() as? DriveAuthorization.Granted)?.token ?: return
-        backUp(token)
+        when (val a = authorize()) {
+            is DriveAuthorization.Granted -> backUp(a.token)
+            // the consent screen needs the user: the home screen says so
+            is DriveAuthorization.NeedsConsent -> remember(CONSENT_AGAIN)
+            is DriveAuthorization.Failed -> remember(a.reason)
+        }
+    }
+
+    private fun remember(problem: String) {
+        prefs.edit().putString("problem", problem.trimEnd('.')).apply()
     }
 
     private suspend fun backUp(token: String): String? = mutex.withLock {
@@ -140,10 +164,13 @@ class DriveBackup(context: Context) {
             // a token Google no longer takes: the next try asks for a fresh one
             clearToken(token)
             "Google ha rifiutato l'accesso: riprova"
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             "Connessione a Drive non riuscita (${e.javaClass.simpleName})"
         }
-        if (problem == null) prefs.edit().putLong("last", System.currentTimeMillis()).apply()
+        if (problem == null) prefs.edit().putLong("last", System.currentTimeMillis()).remove("problem").apply()
+        else remember(problem)
         problem
     }
 
@@ -255,6 +282,8 @@ class DriveBackup(context: Context) {
         private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
         private val jsonType = "application/json; charset=UTF-8".toMediaType()
         private val mutex = Mutex()
+        private const val CONSENT_AGAIN =
+            "Google chiede di nuovo il permesso: spegni e riaccendi l'interruttore"
 
         /** Checks once a day, on an unmetered network, whether the weekly copy is due. */
         fun schedule(context: Context) {

@@ -33,10 +33,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -84,10 +88,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Tags picked in the Seen tab; a film shows when it has any of them. */
     var tagFilter by mutableStateOf(setOf<String>())
         private set
+    /** What went wrong reading or saving the list, for the banner on the home screen. */
+    var listProblem by mutableStateOf<String?>(null)
+        private set
     private var customTags by mutableStateOf(listOf<String>())
     private var customPeople by mutableStateOf(listOf<String>())
 
+    // until the saved list has been read, nothing may be written over it
+    private var listLoaded = false
+
+    // outlives this screen's scope, so closing the app can't drop a pending save
+    private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val saveMutex = Mutex()
+
     init {
+        Tmdb.useCache(app.cacheDir)
         sortMode = prefs.getString("sort", SortMode.DATE) ?: SortMode.DATE
         sortAsc = prefs.getBoolean("sortAsc", false)
         showImdbScore = prefs.getBoolean("imdbScore", true)
@@ -96,9 +111,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ?: DEFAULT_TAGS
         customPeople = prefs.getString("people", null)?.split('|')?.filter { it.isNotBlank() }.orEmpty()
         viewModelScope.launch(Dispatchers.IO) {
+            val stored = try {
+                store.load()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    listProblem = "Non riesco a leggere il tuo elenco. Il file è intatto: chiudi e riapri l'app. " +
+                        "Fino ad allora le modifiche non vengono salvate."
+                }
+                return@launch
+            }
             // FilmShelf keeps films only: rows left from series or episodes are dropped
-            val loaded = store.load().filter { it.mediaType == "movie" }.sortedByDescending { it.addedAt }
-            withContext(Dispatchers.Main) { seen = loaded }
+            val loaded = stored.items.filter { it.mediaType == "movie" }.sortedByDescending { it.addedAt }
+            withContext(Dispatchers.Main) {
+                // a film added in the instant before the list arrived stays
+                val early = seen
+                seen = early + loaded.filter { l -> early.none { it.id == l.id } }
+                listLoaded = true
+                if (early.isNotEmpty()) persist()
+                stored.setAside?.let {
+                    listProblem = "Il file dell'elenco è rovinato. L'ho messo da parte ($it): " +
+                        "puoi recuperare i film da un backup con «Importa CSV» nel menu ⋮."
+                }
+            }
             fillDetails()
         }
     }
@@ -196,13 +230,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("sort", sortMode).putBoolean("sortAsc", sortAsc).apply()
     }
 
-    /** The date a card shows: when the film was seen, or put in Watch later. */
-    fun cardDate(id: String, type: String, status: String? = null): String =
-        itemOf(id, type)
-            ?.takeIf { status == null || it.status == status }
-            ?.addedAt
-            .orEmpty()
-
     /** What one tab lists; Seen also honours the tag filter. */
     fun items(status: String): List<SeenItem> = seen.filter {
         it.status == status &&
@@ -212,7 +239,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun sortedItems(status: String): List<SeenItem> {
         val list = items(status)
         // the date the card shows is the date it sorts by
-        val dateOf = { item: SeenItem -> cardDate(item.id, item.mediaType, status) }
+        val dateOf = { item: SeenItem -> item.addedAt }
         val sorted = when (sortMode) {
             SortMode.RATING -> list.sortedWith(
                 compareByDescending<SeenItem> { it.rating }.thenByDescending(dateOf)
@@ -411,12 +438,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun now(): String = LocalDateTime.now().withNano(0).toString()
 
     private fun persist() {
-        val snapshot = seen
-        viewModelScope.launch(Dispatchers.IO) { store.save(snapshot) }
+        if (!listLoaded) return
+        saveScope.launch {
+            // one save at a time, each with the newest list: an older one never lands last
+            saveMutex.withLock {
+                val saved = store.save(seen)
+                withContext(Dispatchers.Main) {
+                    if (!saved) listProblem = SAVE_FAILED
+                    else if (listProblem == SAVE_FAILED) listProblem = null
+                }
+            }
+        }
     }
 
     fun csvFileForShare(): File {
         if (!store.file.exists()) store.save(seen)
         return store.file
+    }
+
+    private companion object {
+        const val SAVE_FAILED = "Non sono riuscito a salvare le ultime modifiche. " +
+            "Controlla che ci sia spazio libero sul telefono: riprovo alla prossima modifica."
     }
 }
