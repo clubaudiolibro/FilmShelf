@@ -20,6 +20,7 @@
 
 package it.clubaudiolibro.filmshelf
 
+import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -27,9 +28,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.Cache
+import okhttp3.CacheControl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.io.IOException
 import java.util.Locale
 
@@ -247,7 +251,32 @@ object Tmdb {
     private const val API = "https://api.themoviedb.org/3"
     private const val IMAGES = "https://image.tmdb.org/t/p/original"
 
-    private val client = OkHttpClient()
+    @Volatile
+    private var client = OkHttpClient()
+
+    // films opened lately, ready at once when coming back to them
+    private val titles = LruCache<String, GqlTitle>(60)
+
+    /**
+     * Keeps the pages of films and people on the phone: for a day they open
+     * without asking TMDB again, and later still stand in when there is no internet.
+     */
+    @Synchronized
+    fun useCache(dir: File) {
+        if (client.cache != null) return
+        client = OkHttpClient.Builder()
+            .cache(Cache(File(dir, "tmdb"), 30L * 1024 * 1024))
+            .addNetworkInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                val search = chain.request().url.encodedPath.contains("/search/")
+                response.newBuilder()
+                    .removeHeader("Pragma")
+                    .removeHeader("Vary")
+                    .header("Cache-Control", if (response.isSuccessful && !search) "max-age=86400" else "no-store")
+                    .build()
+            }
+            .build()
+    }
     private val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -270,10 +299,19 @@ object Tmdb {
                 .header("Accept", "application/json")
                 .apply { if (bearer) header("Authorization", "Bearer $key") }
                 .build()
-            client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-                resp.body?.string() ?: throw IOException("empty body")
+            try {
+                read(request)
+            } catch (e: IOException) {
+                // no connection: the copy on the phone will do, however old
+                val saved = request.newBuilder().cacheControl(CacheControl.FORCE_CACHE).build()
+                try { read(saved) } catch (_: IOException) { throw e }
             }
+        }
+
+    private fun read(request: Request): String =
+        client.newCall(request).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+            resp.body?.string() ?: throw IOException("empty body")
         }
 
     private fun image(path: String?): String? = path?.takeIf { it.isNotBlank() }?.let { IMAGES + it }
@@ -310,7 +348,14 @@ object Tmdb {
         }.filter { it.l.isNotBlank() }
     }
 
-    suspend fun title(id: String): GqlTitle = coroutineScope {
+    private fun titleKey(id: String) = "$language/$id"
+
+    /** The film if it was opened lately, without waiting. */
+    fun recentTitle(id: String): GqlTitle? = titles.get(titleKey(id))
+
+    suspend fun title(id: String): GqlTitle = fetchTitle(id).also { titles.put(titleKey(id), it) }
+
+    private suspend fun fetchTitle(id: String): GqlTitle = coroutineScope {
         val local = async {
             json.decodeFromString<TMovie>(
                 get(

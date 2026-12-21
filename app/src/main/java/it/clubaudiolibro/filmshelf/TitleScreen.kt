@@ -95,21 +95,24 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
 import java.net.URLEncoder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TitleScreen(vm: AppViewModel, nav: NavController, type: String, id: String) {
-    var detail by remember { mutableStateOf<GqlTitle?>(null) }
+    // a film opened lately shows at once, with no spinner
+    var detail by remember { mutableStateOf(Tmdb.recentTitle(id)) }
     var error by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(type, id, reload) {
         error = false
-        detail = try {
-            Tmdb.title(id).also { vm.refreshPoster(id, type, it.primaryImage?.url) }
+        try {
+            detail = Tmdb.title(id).also { vm.refreshPoster(id, type, it.primaryImage?.url) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             error = true
-            null
         }
     }
     Scaffold(
@@ -127,19 +130,36 @@ fun TitleScreen(vm: AppViewModel, nav: NavController, type: String, id: String) 
             )
         }
     ) { padding ->
-        val d = detail
+        // with no internet, a film in the list still opens with what the list knows
+        val saved = if (error && detail == null) vm.itemOf(id, type) else null
+        val d = detail ?: saved?.toTitle()
         when {
-            error -> Centered(Modifier.padding(padding)) {
+            error && d == null -> Centered(Modifier.padding(padding)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.load_error))
                     TextButton(onClick = { reload++ }) { Text(stringResource(R.string.retry)) }
                 }
             }
             d == null -> Centered(Modifier.padding(padding)) { CircularProgressIndicator() }
-            else -> TitleContent(vm, nav, type, d, Modifier.padding(padding))
+            else -> TitleContent(
+                vm, nav, type, d, Modifier.padding(padding),
+                onRetry = if (saved != null) { { reload++ } } else null,
+            )
         }
     }
 }
+
+/** The little a saved film knows about itself, in the shape this screen reads. */
+private fun SeenItem.toTitle() = GqlTitle(
+    id = id,
+    titleText = GqlText(title),
+    originalTitle = originalTitle,
+    titleType = GqlTitleType("movie"),
+    releaseYear = GqlYear(year.toIntOrNull()),
+    runtime = GqlRuntime(runtime * 60),
+    genres = GqlGenres(genres.map { GqlGenre(it) }),
+    primaryImage = GqlImage(posterUrl.ifBlank { null }),
+)
 
 @Composable
 private fun TitleContent(
@@ -148,9 +168,26 @@ private fun TitleContent(
     type: String,
     d: GqlTitle,
     modifier: Modifier,
+    onRetry: (() -> Unit)? = null, // set when only the saved data could be shown
 ) {
     val context = LocalContext.current
     LazyColumn(modifier.fillMaxSize()) {
+        if (onRetry != null) {
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                ) {
+                    Text(
+                        "TMDB non raggiungibile: ecco i dati salvati",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Fs.Muted,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                }
+            }
+        }
         item {
             var showPoster by remember { mutableStateOf(false) }
             if (showPoster) {
