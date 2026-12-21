@@ -137,7 +137,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                 when (tab) {
                     0 -> SeenTab(vm, nav)
                     1 -> WatchTab(vm, nav)
-                    else -> Box(Modifier.padding(bottom = 80.dp)) { StatsContent(vm) }
+                    else -> StatsContent(vm, nav)
                 }
             }
             TicketNavBar(
