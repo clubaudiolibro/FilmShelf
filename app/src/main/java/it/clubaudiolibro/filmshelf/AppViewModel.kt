@@ -186,12 +186,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Adds someone to the list and returns the name as stored (an existing one wins over case). */
     fun addPerson(name: String): String? {
-        val person = name.trim().replace('|', '/')
+        val person = personName(name)
         if (person.isBlank()) return null
         allPeople.firstOrNull { it.equals(person, ignoreCase = true) }?.let { return it }
-        customPeople = customPeople + person
-        prefs.edit().putString("people", customPeople.joinToString("|")).apply()
+        savePeople(customPeople + person)
         return person
+    }
+
+    /** A typed name as it can be stored: "|" separates names in the list file. */
+    private fun personName(typed: String): String = typed.trim().replace('|', '/')
+
+    private fun savePeople(people: List<String>) {
+        customPeople = people
+        prefs.edit().putString("people", people.joinToString("|")).apply()
+    }
+
+    /** How many films, to watch or seen, carry this person's name. */
+    fun filmsSuggestedBy(person: String): Int = seen.count { person in it.recommendedBy }
+
+    /** Someone else already on the list under this name, whatever the case: renaming would join the two. */
+    fun otherPersonNamed(name: String, person: String): String? =
+        allPeople.firstOrNull { it != person && it.equals(personName(name), ignoreCase = true) }
+
+    /** Renames someone on the list and on every film they suggested. */
+    fun renamePerson(person: String, name: String) {
+        val typed = personName(name)
+        if (typed.isBlank()) return
+        val renamed = otherPersonNamed(typed, person) ?: typed
+        if (renamed != person) replacePerson(person, renamed)
+    }
+
+    /** Takes someone off the list and off every film they suggested; the films stay. */
+    fun deletePerson(person: String) = replacePerson(person, null)
+
+    private fun replacePerson(old: String, new: String?) {
+        if (!listLoaded) return
+        // a pending undo would bring the old name back
+        snackbarHostState.currentSnackbarData?.dismiss()
+        savePeople(customPeople.mapNotNull { if (it == old) new else it }.distinct())
+        seen = seen.replacePerson(old, new)
+        persist()
     }
 
     /** Sets who suggested a film in Watch later. */
