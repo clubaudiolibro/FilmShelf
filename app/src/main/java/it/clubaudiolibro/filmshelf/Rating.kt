@@ -285,24 +285,48 @@ fun SeenDialog(
 
 /**
  * "Consigliato da" for a film in Watch later: everyone the user has named,
- * to switch on or off, and "+ Persona" to name someone new.
+ * to switch on or off, "+ Persona" to name someone new, and "Modifica" to
+ * rename or delete a name on every film.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecommendedByEditor(vm: AppViewModel, id: String, picked: List<String>, modifier: Modifier = Modifier) {
     var newPerson by rememberSaveable { mutableStateOf<String?>(null) }
+    var managing by rememberSaveable { mutableStateOf(false) }
+    var editedPerson by rememberSaveable { mutableStateOf<String?>(null) }
+    val people = vm.allPeople
+    if (people.isEmpty()) managing = false
+
+    editedPerson?.let { person -> PersonDialog(vm, person, onDismiss = { editedPerson = null }) }
+
     Column(modifier) {
         Label("CONSIGLIATO DA")
+        if (managing) {
+            Text(
+                "Tocca un nome per modificarlo o eliminarlo",
+                fontSize = 13.sp,
+                color = Fs.Muted,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            vm.allPeople.forEach { person ->
-                TagPill(person, selected = person in picked) {
-                    vm.setRecommendedBy(id, if (person in picked) picked - person else picked + person)
+            people.forEach { person ->
+                TagPill(person, selected = !managing && person in picked) {
+                    if (managing) editedPerson = person
+                    else vm.setRecommendedBy(id, if (person in picked) picked - person else picked + person)
                 }
             }
-            TagPill("+ Persona", selected = false, dashed = true) { newPerson = "" }
+            if (managing) {
+                TagPill("Fine", selected = true) { managing = false }
+            } else {
+                TagPill("+ Persona", selected = false, dashed = true) { newPerson = "" }
+                if (people.isNotEmpty()) {
+                    TagPill("Modifica", selected = false, dashed = true) { newPerson = null; managing = true }
+                }
+            }
         }
         newPerson?.let { value ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
@@ -323,6 +347,64 @@ fun RecommendedByEditor(vm: AppViewModel, id: String, picked: List<String>, modi
             }
         }
     }
+}
+
+/** Renames someone in "Consigliato da", or deletes them after asking once more. */
+@Composable
+private fun PersonDialog(vm: AppViewModel, person: String, onDismiss: () -> Unit) {
+    var name by rememberSaveable(person) { mutableStateOf(person) }
+    var deleting by rememberSaveable(person) { mutableStateOf(false) }
+    val films = vm.filmsSuggestedBy(person)
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Eliminare «$person»?") },
+            text = {
+                Text(
+                    when (films) {
+                        0 -> "Nessun film ha questo nome."
+                        1 -> "Il nome sparisce anche dal film che lo riporta. Il film resta nel tuo elenco."
+                        else -> "Il nome sparisce anche dai $films film che lo riportano. I film restano nel tuo elenco."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.deletePerson(person); onDismiss() }) { Text("Elimina", color = Fs.Accent) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text("Annulla") } },
+        )
+        return
+    }
+    val other = vm.otherPersonNamed(name, person)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Modifica nome") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Chi te l'ha consigliato") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (other != null) Text("«$other» c'è già: le due voci diventano una sola.")
+                else if (films > 1) Text("Il nome cambia in tutti i $films film che lo riportano.")
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { vm.renamePerson(person, name); onDismiss() },
+                enabled = name.isNotBlank(),
+            ) { Text(if (other != null) "Unisci" else "Salva") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { deleting = true }) { Text("Elimina", color = Fs.Accent) }
+                TextButton(onClick = onDismiss) { Text("Annulla") }
+            }
+        },
+    )
 }
 
 /** A tag to switch on or off; the dashed one adds a new tag. */

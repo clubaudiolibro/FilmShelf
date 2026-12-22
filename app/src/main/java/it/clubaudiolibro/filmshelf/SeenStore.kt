@@ -47,6 +47,16 @@ data class SeenItem(
     val recommendedBy: List<String> = emptyList(),
 )
 
+/**
+ * The same films with [old] called [new] wherever it was among who suggested
+ * them, seen films included; a null [new] takes the name off. A film that had
+ * both names keeps one.
+ */
+fun List<SeenItem>.replacePerson(old: String, new: String?): List<SeenItem> = map { item ->
+    if (old !in item.recommendedBy) item
+    else item.copy(recommendedBy = item.recommendedBy.mapNotNull { if (it == old) new else it }.distinct())
+}
+
 /** A rating in half points as people read it: 17 -> "8.5", 16 -> "8". */
 fun formatRating(half: Int): String =
     if (half % 2 == 0) (half / 2).toString() else "${half / 2}.5"
