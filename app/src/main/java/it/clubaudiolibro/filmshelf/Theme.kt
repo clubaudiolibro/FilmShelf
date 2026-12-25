@@ -38,6 +38,8 @@ object Fs {
     val Muted = Color(0xFF476A60)
     val Dash = Color(0xFFC2D7CB) // perforation and quiet fills
     val Accent = Color(0xFFE0364F) // cherry
+    val AtHome = Color(0xFF2F6FB5) // calendar dot of a film seen at home
+    val Release = Color(0xFFE39A00) // calendar dot of a film about to come out
 }
 
 val Bricolage = FontFamily(

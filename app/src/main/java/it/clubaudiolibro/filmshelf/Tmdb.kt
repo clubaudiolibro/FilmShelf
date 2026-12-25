@@ -215,6 +215,21 @@ private data class TMovie(
     @SerialName("poster_path") val posterPath: String? = null,
     val credits: TCredits? = null,
     val videos: TVideos? = null,
+    @SerialName("release_dates") val releases: TReleases? = null,
+)
+
+@Serializable private data class TReleases(val results: List<TCountryReleases> = emptyList())
+
+@Serializable
+private data class TCountryReleases(
+    @SerialName("iso_3166_1") val country: String = "",
+    @SerialName("release_dates") val dates: List<TRelease> = emptyList(),
+)
+
+@Serializable
+private data class TRelease(
+    @SerialName("release_date") val date: String = "",
+    val type: Int = 0, // 1 premiere, 2 limited, 3 theatrical, then digital, physical and TV
 )
 
 @Serializable
@@ -406,6 +421,22 @@ object Tmdb {
             ),
             youtubeKey = pickTrailer(m.videos?.results.orEmpty()),
         )
+    }
+
+    /**
+     * The day a film first comes to Italian cinemas (yyyy-MM-dd) or, when TMDB
+     * doesn't know it, its general release date. Null when it has neither.
+     */
+    suspend fun releaseDate(id: String): String? {
+        val m = json.decodeFromString<TMovie>(
+            get("/movie/$id", mapOf("language" to language, "append_to_response" to "release_dates"))
+        )
+        val inItaly = m.releases?.results.orEmpty()
+            .filter { it.country == "IT" }
+            .flatMap { it.dates }
+            .filter { (it.type == 2 || it.type == 3) && it.date.length >= 10 }
+            .minOfOrNull { it.date.take(10) }
+        return inItaly ?: m.releaseDate?.takeIf { it.isNotBlank() }
     }
 
     /** The trailer to open: in the device language first, then any official one. */

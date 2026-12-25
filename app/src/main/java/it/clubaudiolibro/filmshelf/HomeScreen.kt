@@ -72,9 +72,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,7 +111,13 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                         fontSize = 30.sp,
                         letterSpacing = (-0.8).sp,
                         color = Fs.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
+                    )
+                    SquareButton(
+                        ImageVector.vectorResource(R.drawable.ic_calendar), "Calendario",
+                        { nav.navigate("calendar") },
                     )
                     SquareButton(Icons.Default.Search, "Cerca", { nav.navigate("add") }, dark = true)
                     Box {
@@ -241,18 +249,7 @@ private fun SeenTab(vm: AppViewModel, nav: NavController) {
             else "Tocca + per aggiungere il primo film che hai visto"
         )
         vm.gridView -> PosterGrid(vm, nav, list)
-        else -> TicketList(list, vm) { item ->
-            TicketCard(
-                title = item.title,
-                meta = listOf(item.year, runtimeText(item.runtime)).filter { it.isNotBlank() }.joinToString(" · "),
-                date = displayDate(item.addedAt),
-                tags = item.tags,
-                posterUrl = item.posterUrl.ifBlank { null },
-                onClick = { nav.navigate("title/movie/${item.id}") },
-            ) {
-                RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl)
-            }
-        }
+        else -> TicketList(list, vm) { SeenTicket(vm, nav, it) }
     }
 }
 
@@ -270,19 +267,38 @@ private fun WatchTab(vm: AppViewModel, nav: NavController) {
         EmptyNote("I film da vedere compariranno qui")
         return
     }
-    TicketList(list, vm) { item ->
-        TicketCard(
-            title = item.title,
-            meta = listOf(item.year, runtimeText(item.runtime)).filter { it.isNotBlank() }.joinToString(" · "),
-            date = "Aggiunto " + displayDate(item.addedAt),
-            tags = emptyList(),
-            recommendedBy = item.recommendedBy,
-            posterUrl = item.posterUrl.ifBlank { null },
-            onClick = { nav.navigate("title/movie/${item.id}") },
-        ) {
-            RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl) { _, open ->
-                CheckRing(open)
-            }
+    TicketList(list, vm) { WatchTicket(vm, nav, it, "Aggiunto " + displayDate(it.addedAt)) }
+}
+
+/** A seen film as a ticket, with its rating to tap. */
+@Composable
+fun SeenTicket(vm: AppViewModel, nav: NavController, item: SeenItem) {
+    TicketCard(
+        title = item.title,
+        meta = listOf(item.year, runtimeText(item.runtime)).filter { it.isNotBlank() }.joinToString(" · "),
+        date = displayDate(item.addedAt),
+        tags = item.tags,
+        posterUrl = item.posterUrl.ifBlank { null },
+        onClick = { nav.navigate("title/movie/${item.id}") },
+    ) {
+        RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl)
+    }
+}
+
+/** A film in Watch later as a ticket, with the "seen" check; [date] is the line under its details. */
+@Composable
+fun WatchTicket(vm: AppViewModel, nav: NavController, item: SeenItem, date: String) {
+    TicketCard(
+        title = item.title,
+        meta = listOf(item.year, runtimeText(item.runtime)).filter { it.isNotBlank() }.joinToString(" · "),
+        date = date,
+        tags = emptyList(),
+        recommendedBy = item.recommendedBy,
+        posterUrl = item.posterUrl.ifBlank { null },
+        onClick = { nav.navigate("title/movie/${item.id}") },
+    ) {
+        RateButton(vm, item.id, item.title, item.originalTitle, item.year, item.posterUrl) { _, open ->
+            CheckRing(open)
         }
     }
 }
