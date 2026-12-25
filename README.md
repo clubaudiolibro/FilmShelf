@@ -1,7 +1,7 @@
 # FilmShelf
 
 App Android personale per tenere il diario dei film visti: voto da 1 a 10, tag, note,
-lista "Da vedere", statistiche e pagine degli attori, con dati da TMDB.
+lista "Da vedere", calendario, statistiche e pagine degli attori, con dati da TMDB.
 
 FilmShelf è un fork di [Seenema](https://github.com/Sitavi/Seenema-movie-tracker) di Sitavi
 ed è distribuito, come l'originale, sotto la GNU General Public License v3 o successiva

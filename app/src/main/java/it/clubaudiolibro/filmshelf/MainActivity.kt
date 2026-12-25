@@ -80,6 +80,7 @@ private fun App() {
         }
         composable("about") { AboutScreen(nav) }
         composable("add") { AddScreen(vm, nav) }
+        composable("calendar") { CalendarScreen(vm, nav) }
         composable("backup") { BackupScreen(nav) }
     }
 }

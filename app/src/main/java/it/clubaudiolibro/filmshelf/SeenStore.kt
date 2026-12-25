@@ -45,6 +45,7 @@ data class SeenItem(
     val genres: List<String> = emptyList(),
     // who suggested the film: shown and edited only while it is in Watch later
     val recommendedBy: List<String> = emptyList(),
+    val releaseDate: String = "", // yyyy-MM-dd in Italian cinemas, else anywhere; kept for Watch later films
 )
 
 /**
@@ -128,6 +129,7 @@ class SeenStore(private val context: Context) {
                     runtime = row.at("runtime").toIntOrNull() ?: 0,
                     genres = splitList(row.at("genres")),
                     recommendedBy = splitList(row.at("recommended_by")),
+                    releaseDate = row.at("release_date"),
                 )
             }
         }
@@ -199,7 +201,7 @@ class SeenStore(private val context: Context) {
         val fresh = File(file.parentFile, "${file.name}.tmp")
         try {
             val sb = StringBuilder(
-                "id,type,title,original_title,year,poster_url,status,rating,note,date,tags,runtime,genres,recommended_by\r\n"
+                "id,type,title,original_title,year,poster_url,status,rating,note,date,tags,runtime,genres,recommended_by,release_date\r\n"
             )
             for (item in items) {
                 sb.append(
@@ -211,6 +213,7 @@ class SeenStore(private val context: Context) {
                         if (item.runtime > 0) item.runtime.toString() else "",
                         item.genres.joinToString("|"),
                         item.recommendedBy.joinToString("|"),
+                        item.releaseDate,
                     ).joinToString(",") { esc(it) }
                 ).append("\r\n")
             }

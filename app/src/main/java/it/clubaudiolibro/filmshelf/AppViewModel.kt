@@ -134,6 +134,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             fillDetails()
+            withContext(Dispatchers.Main) { updateReleaseDates() }
         }
     }
 
@@ -161,6 +162,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun fillDetailsSoon() {
         viewModelScope.launch(Dispatchers.IO) { fillDetails() }
+    }
+
+    private var releaseJob: Job? = null
+
+    /**
+     * Asks TMDB when the films in Watch later come out. Dates get moved, and an
+     * Italian one may be announced after the film is out elsewhere, so only
+     * films out for over a year are left alone.
+     */
+    fun updateReleaseDates() {
+        if (!listLoaded || releaseJob?.isActive == true) return
+        releaseJob = viewModelScope.launch {
+            val settled = LocalDate.now().minusYears(1).toString()
+            val ids = seen
+                .filter { it.status == Status.WATCHLIST && (it.releaseDate.isBlank() || it.releaseDate >= settled) }
+                .map { it.id }
+            var changed = false
+            for (id in ids) {
+                val date = try {
+                    Tmdb.releaseDate(id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    continue // no internet: the date known so far stays
+                }.orEmpty()
+                if (seen.any { it.id == id && it.releaseDate != date }) {
+                    seen = seen.map { if (it.id == id) it.copy(releaseDate = date) else it }
+                    changed = true
+                }
+            }
+            if (changed) persist()
+        }
     }
 
     fun toggleGrid() {
