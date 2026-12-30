@@ -140,9 +140,12 @@ class DriveBackup(context: Context) {
             is DriveAuthorization.NeedsConsent -> CONSENT_AGAIN
         }
 
-    /** What the weekly job runs: nothing unless a week has passed and Wi-Fi is on. */
-    suspend fun backUpIfDue() {
-        if (!enabled || System.currentTimeMillis() - lastBackupMillis < WEEK_MILLIS || !onWifi()) return
+    /**
+     * What the weekly job runs, and the app when it opens, as some phones hold
+     * background jobs back: nothing unless a week has passed and Wi-Fi is on.
+     */
+    suspend fun backUpIfDue() = dueMutex.withLock {
+        if (!enabled || System.currentTimeMillis() - lastBackupMillis < WEEK_MILLIS || !onWifi()) return@withLock
         when (val a = authorize()) {
             is DriveAuthorization.Granted -> backUp(a.token)
             // the consent screen needs the user: the home screen says so
@@ -156,10 +159,10 @@ class DriveBackup(context: Context) {
     }
 
     private suspend fun backUp(token: String): String? = mutex.withLock {
-        val file = SeenStore(app).file
-        if (!file.exists()) return@withLock "Non c'è ancora nessun film da salvare"
         val problem = try {
-            upload(token, file.readBytes())
+            // never an empty list: it would push the good copies out of the newest three
+            val list = withContext(Dispatchers.IO) { SeenStore(app).bytesForBackup() }
+            if (list == null) "Non ho trovato nessun film da salvare" else upload(token, list)
         } catch (_: UnauthorizedException) {
             // a token Google no longer takes: the next try asks for a fresh one
             clearToken(token)
@@ -282,6 +285,7 @@ class DriveBackup(context: Context) {
         private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
         private val jsonType = "application/json; charset=UTF-8".toMediaType()
         private val mutex = Mutex()
+        private val dueMutex = Mutex() // the job and the open app never make the same copy twice
         private const val CONSENT_AGAIN =
             "Google chiede di nuovo il permesso: spegni e riaccendi l'interruttore"
 
