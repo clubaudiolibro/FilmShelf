@@ -128,8 +128,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 seen = early + loaded.filter { l -> early.none { it.id == l.id } }
                 listLoaded = true
                 if (early.isNotEmpty()) persist()
-                stored.setAside?.let {
-                    listProblem = "Il file dell'elenco è rovinato. L'ho messo da parte ($it): " +
+                val aside = stored.setAside
+                if (stored.restored) {
+                    listProblem = (if (aside != null) "Il file dell'elenco era rovinato: l'ho messo da parte ($aside). "
+                    else "Il file dell'elenco era sparito o vuoto. ") +
+                        "Ho ripristinato ${loaded.size} film dalla copia di sicurezza: controlla che ci siano gli ultimi."
+                } else if (aside != null) {
+                    listProblem = "Il file dell'elenco è rovinato. L'ho messo da parte ($aside): " +
                         "puoi recuperare i film da un backup con «Importa CSV» nel menu ⋮."
                 }
             }
@@ -519,7 +524,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun csvFileForShare(): File {
-        if (!store.file.exists()) store.save(seen)
+        // before the list is read, an empty one would be written over the copy too
+        if (listLoaded && !store.file.exists()) store.save(seen)
         return store.file
     }
 

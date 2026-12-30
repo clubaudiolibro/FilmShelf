@@ -82,24 +82,53 @@ class SeenStore(private val context: Context) {
     }
 
     /**
-     * The saved list; a missing file is an empty list. Throws when the file is
-     * there but can't be read, so that nobody mistakes it for an empty list and
-     * saves over it. A file that isn't a film list at all is moved aside instead.
+     * The same list again, in the app's own storage, where file managers and
+     * cleaning apps can't reach it: it brings the films back if [file] vanishes.
+     */
+    private val copy: File get() = File(context.filesDir, "filmshelf-copia.csv")
+
+    /**
+     * The saved list. When the file is gone, empty or makes no sense, the films
+     * come back from [copy]; without a copy either, it is an empty list. A file
+     * that isn't a film list at all is moved aside first. Throws when the list is
+     * there but can't be read, so that nobody mistakes it for an empty one and
+     * saves over it.
      */
     fun load(): Loaded = synchronized(LOCK) {
-        if (!file.exists()) return Loaded(emptyList(), null)
-        val text = file.readText()
+        // the shared storage is not there right now: the real list may well be, on it
+        if (file.parentFile == context.filesDir && !file.exists() && copy.exists()) {
+            throw IOException("shared storage not available")
+        }
+        val bytes = if (file.exists()) file.readBytes() else ByteArray(0)
+        val text = String(bytes)
         val items = parseItems(text)
+        if (items.isNotEmpty()) {
+            // a copy that can't be written must not keep the list from opening
+            runCatching { if (!copy.exists() || !copy.readBytes().contentEquals(bytes)) write(copy, bytes) }
+            return Loaded(items, null)
+        }
         // every layout has a poster column: without it this is not a film list
-        val damaged = items.isEmpty() && text.isNotBlank() && "poster_" !in text.substringBefore('\n')
-        if (!damaged) return Loaded(items, null)
-        val aside = File(file.parentFile, "filmshelf-illeggibile-${System.currentTimeMillis()}.csv")
-        if (!file.renameTo(aside)) throw IOException("damaged list could not be set aside")
-        Loaded(emptyList(), aside.name)
+        val damaged = text.isNotBlank() && "poster_" !in text.substringBefore('\n')
+        val aside = if (damaged) File(file.parentFile, "filmshelf-illeggibile-${System.currentTimeMillis()}.csv") else null
+        if (aside != null && !file.renameTo(aside)) throw IOException("damaged list could not be set aside")
+        val copied = if (copy.exists()) copy.readBytes() else ByteArray(0)
+        val restored = parseItems(String(copied))
+        if (restored.isNotEmpty()) runCatching { write(file, copied) } // else the next save writes it
+        Loaded(restored, aside?.name, restored = restored.isNotEmpty())
     }
 
-    /** What [load] found; [setAside] is the new name of a file that made no sense. */
-    class Loaded(val items: List<SeenItem>, val setAside: String?)
+    /**
+     * What [load] found; [setAside] is the new name of a file that made no sense,
+     * [restored] says that the films come from the app's own copy.
+     */
+    class Loaded(val items: List<SeenItem>, val setAside: String?, val restored: Boolean = false)
+
+    /** The list to send to Drive, from the copy when the file is gone; null when no film is in either. */
+    fun bytesForBackup(): ByteArray? = synchronized(LOCK) {
+        listOf(file, copy).firstNotNullOfOrNull { f ->
+            if (f.exists()) f.readBytes().takeIf { parseItems(String(it)).isNotEmpty() } else null
+        }
+    }
 
     /** Parses the FilmShelf layout and Seenema's older ones; rows it can't understand are skipped. */
     fun parseItems(input: String): List<SeenItem> {
@@ -192,13 +221,8 @@ class SeenStore(private val context: Context) {
     private fun splitList(value: String): List<String> =
         value.split('|').map { it.trim() }.filter { it.isNotEmpty() }
 
-    /**
-     * Writes the whole list beside the current file, then swaps the two: if the
-     * phone dies halfway, the previous list is still there, complete.
-     * False when the list could not be saved.
-     */
+    /** Saves the whole list, and its copy. False when the list could not be saved. */
     fun save(items: List<SeenItem>): Boolean = synchronized(LOCK) {
-        val fresh = File(file.parentFile, "${file.name}.tmp")
         try {
             val sb = StringBuilder(
                 "id,type,title,original_title,year,poster_url,status,rating,note,date,tags,runtime,genres,recommended_by,release_date\r\n"
@@ -217,15 +241,30 @@ class SeenStore(private val context: Context) {
                     ).joinToString(",") { esc(it) }
                 ).append("\r\n")
             }
-            fresh.outputStream().use {
-                it.write(sb.toString().toByteArray())
-                it.fd.sync() // on the disk for real before it takes the old one's place
-            }
-            if (!fresh.renameTo(file)) throw IOException("rename failed")
+            val bytes = sb.toString().toByteArray()
+            write(file, bytes)
+            runCatching { write(copy, bytes) } // the list itself is safe: the next save tries again
             true
         } catch (_: Exception) {
-            fresh.delete()
             false
+        }
+    }
+
+    /**
+     * Writes beside [target], then swaps the two: if the phone dies halfway, the
+     * previous content is still there, complete.
+     */
+    private fun write(target: File, bytes: ByteArray) {
+        val fresh = File(target.parentFile, "${target.name}.tmp")
+        try {
+            fresh.outputStream().use {
+                it.write(bytes)
+                it.fd.sync() // on the disk for real before it takes the old one's place
+            }
+            if (!fresh.renameTo(target)) throw IOException("rename failed")
+        } catch (e: Exception) {
+            fresh.delete()
+            throw e
         }
     }
 
