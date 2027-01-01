@@ -47,6 +47,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Menu
@@ -263,11 +264,39 @@ private fun WatchTab(vm: AppViewModel, nav: NavController) {
         color = Fs.Muted,
         modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
     )
+    ReleasesCard { nav.navigate("releases") }
     if (list.isEmpty()) {
         EmptyNote("I film da vedere compariranno qui")
         return
     }
     TicketList(list, vm) { WatchTicket(vm, nav, it, "Aggiunto " + displayDate(it.addedAt)) }
+}
+
+/** The way into the films in Italian cinemas. */
+@Composable
+private fun ReleasesCard(onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Fs.Ink)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Scopri le uscite al cinema",
+                fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Fs.Card,
+            )
+            Text(
+                "Scorri le schede e scegli cosa vedere",
+                fontFamily = Bricolage, fontSize = 12.sp, color = Fs.Dash,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Fs.Card)
+    }
 }
 
 /** A seen film as a ticket, with its rating to tap. */

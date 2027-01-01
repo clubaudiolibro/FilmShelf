@@ -20,12 +20,17 @@
 
 package it.clubaudiolibro.filmshelf
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -36,6 +41,9 @@ import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // set by a tap on the weekly notice, until the app has gone there
+    private var openReleases by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -45,16 +53,27 @@ class MainActivity : ComponentActivity() {
             DriveBackup.schedule(this)
             lifecycleScope.launch { drive.backUpIfDue() }
         }
+        if (ReleaseStore(this).notify == true) ReleaseNotice.schedule(this)
+        // a rotated or restored screen is where the user left it already
+        if (savedInstanceState == null) openReleases = intent.asksForReleases()
         setContent {
             MovieTrackerTheme {
-                App()
+                App(openReleases) { openReleases = false }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.asksForReleases()) openReleases = true
+    }
+
+    private fun Intent.asksForReleases() =
+        getStringExtra(ReleaseNotice.EXTRA_OPEN) == ReleaseNotice.OPEN_RELEASES
 }
 
 @Composable
-private fun App() {
+private fun App(openReleases: Boolean, onReleasesOpened: () -> Unit) {
     val vm: AppViewModel = viewModel()
     val nav = rememberNavController()
     NavHost(nav, startDestination = "home") {
@@ -88,5 +107,12 @@ private fun App() {
         composable("add") { AddScreen(vm, nav) }
         composable("calendar") { CalendarScreen(vm, nav) }
         composable("backup") { BackupScreen(nav) }
+        composable("releases") { ReleasesScreen(vm, nav) }
+    }
+    LaunchedEffect(openReleases) {
+        if (openReleases) {
+            nav.navigate("releases") { launchSingleTop = true }
+            onReleasesOpened()
+        }
     }
 }

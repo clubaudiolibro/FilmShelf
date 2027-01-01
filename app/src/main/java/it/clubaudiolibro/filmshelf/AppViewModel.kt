@@ -95,7 +95,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var customPeople by mutableStateOf(listOf<String>())
 
     // until the saved list has been read, nothing may be written over it
-    private var listLoaded = false
+    var listLoaded by mutableStateOf(false)
+        private set
 
     // outlives this screen's scope, so closing the app can't drop a pending save
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -158,6 +159,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         genres = d.genres?.genres.orEmpty().map { g -> g.text },
                         originalTitle = it.originalTitle.ifBlank { d.originalTitle.orEmpty() },
                         posterUrl = it.posterUrl.ifBlank { d.primaryImage?.url.orEmpty() },
+                        year = it.year.ifBlank { d.yearText },
                     )
                 }
             }
@@ -443,6 +445,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         persist()
         if (existing == null) fillDetailsSoon()
+    }
+
+    /** Puts a film from the cinema releases in Watch later; one already on the list stays as it is. */
+    fun addRelease(film: Release) {
+        if (!listLoaded || itemOf(film.id, "movie") != null) return
+        // the release date is the Italian one, maybe a year later or a re-run: the year comes from the film's page
+        val year = Tmdb.recentTitle(film.id)?.yearText.orEmpty()
+        seen = listOf(
+            SeenItem(
+                film.id, "movie", film.title, year, film.posterUrl, Status.WATCHLIST, 0, "", now(),
+                originalTitle = film.originalTitle, releaseDate = film.date,
+            )
+        ) + seen
+        persist()
+        fillDetailsSoon()
+    }
+
+    /** Takes back [addRelease], unless the film has been marked as seen meanwhile. */
+    fun undoRelease(id: String) {
+        val item = itemOf(id, "movie")?.takeIf { it.status == Status.WATCHLIST } ?: return
+        seen = seen - item
+        persist()
     }
 
     /** Banner saying what just happened, with a cancel action restoring the previous state. */

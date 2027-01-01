@@ -35,6 +35,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
+import java.time.LocalDate
 import java.util.Locale
 
 // The screens read these shapes, which first came from IMDb's answers; FilmShelf
@@ -162,9 +163,14 @@ private data class TSearchResult(
     @SerialName("profile_path") val profilePath: String? = null,
     @SerialName("known_for_department") val department: String? = null,
     val popularity: Double = 0.0,
+    val overview: String? = null,
 )
 
-@Serializable private data class TSearch(val results: List<TSearchResult> = emptyList())
+@Serializable
+private data class TSearch(
+    val results: List<TSearchResult> = emptyList(),
+    @SerialName("total_pages") val totalPages: Int = 1,
+)
 @Serializable private data class TGenre(val name: String = "")
 
 @Serializable
@@ -437,6 +443,40 @@ object Tmdb {
             .filter { (it.type == 2 || it.type == 3) && it.date.length >= 10 }
             .minOfOrNull { it.date.take(10) }
         return inItaly ?: m.releaseDate?.takeIf { it.isNotBlank() }
+    }
+
+    /** Films coming to Italian cinemas between two days, the most popular first: a hundred at most. */
+    suspend fun releases(from: LocalDate, to: LocalDate): List<Release> {
+        val found = mutableListOf<TSearchResult>()
+        var page = 1
+        do {
+            val answer = json.decodeFromString<TSearch>(
+                get(
+                    "/discover/movie",
+                    mapOf(
+                        "language" to language,
+                        "region" to "IT",
+                        "with_release_type" to "3|2", // in cinemas, everywhere or in a few
+                        "release_date.gte" to from.toString(),
+                        "release_date.lte" to to.toString(),
+                        "sort_by" to "popularity.desc",
+                        "include_adult" to "false",
+                        "page" to page.toString(),
+                    ),
+                )
+            )
+            found += answer.results
+        } while (page++ < minOf(answer.totalPages, 5))
+        return found.distinctBy { it.id }.filter { !it.title.isNullOrBlank() }.map { r ->
+            Release(
+                id = r.id.toString(),
+                title = r.title.orEmpty(),
+                originalTitle = r.originalTitle.orEmpty(),
+                posterUrl = image(r.posterPath).orEmpty(),
+                overview = r.overview.orEmpty(),
+                date = r.releaseDate.orEmpty(),
+            )
+        }
     }
 
     /** The trailer to open: in the device language first, then any official one. */
