@@ -4,6 +4,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- the weekly notice about new films in cinemas; asked the first time that section opens -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- ExoPlayer declares this, but trailers play with the screen on and the
          player never sets a wake mode, so it would only be dead weight. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
